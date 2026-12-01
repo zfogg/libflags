@@ -407,7 +407,7 @@ typedef struct flags_option_spec {
   uint32_t validation_regex_options;
   /** Whether strings are duplicated. */
   bool dynamic_string;
-  /** Optional textual parser. */
+  /** Optional textual parser. CLI parsing passes NULL when an optional argument is omitted. */
   flags_parse_callback_t parse;
   /** Optional validator. */
   flags_validate_callback_t validate;
@@ -476,7 +476,8 @@ bool flags_set_defaults(flags_context_t *context);
  * @param argv Argument vector.
  * @param result Parse result destination.
  * @return Whether parsing succeeded.
- * @note Positional pointers remain owned by argv.
+ * @note Positional pointers remain owned by argv. FLAGS_POSITIONAL_PERMUTE
+ *       reorders argv in place to group positional arguments.
  */
 bool flags_parse(flags_context_t *context, int argc, char **argv, flags_parse_result_t *result);
 /**

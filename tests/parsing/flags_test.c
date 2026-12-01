@@ -177,6 +177,10 @@ int libflags_parsing_contract(void) {
   char *optional_argv[] = {"prog", "--label", "--", "-literal"};
   assert(optional_context && flags_parse(optional_context, 4, optional_argv, &r));
   assert(r.options_ended && r.positional_argc == 1 && !strcmp(r.positional_argv[0], "-literal"));
+  char *mixed_argv[] = {"prog", "first", "--label", "false", "second", "--", "--literal"};
+  assert(flags_parse(optional_context, 7, mixed_argv, &r));
+  assert(!optional_values.verbose && r.options_ended && r.positional_argc == 3);
+  assert(!strcmp(r.positional_argv[0], "first") && !strcmp(r.positional_argv[1], "second") && !strcmp(r.positional_argv[2], "--literal"));
   flags_destroy(optional_context);
   flags_stream_value_t sv;
   assert(flags_classify_stream(&o[1], "-", &sv) && sv.kind == FLAGS_STREAM_STDIN);
@@ -251,7 +255,9 @@ int libflags_parsing_contract(void) {
   assert(root && mirror && flags_command_set_default(root, mirror));
   assert(flags_command_set_implicit_for_option(root, mirror, "file"));
   static const flags_option_spec_t command_port_option = {.name = "port", .argument_requirement = FLAGS_ARGUMENT_REQUIRED};
+  static const flags_option_spec_t command_file_option = {.name = "file", .short_name = 'f', .argument_requirement = FLAGS_ARGUMENT_REQUIRED};
   assert(flags_command_add_option(root, &command_port_option));
+  assert(flags_command_add_option(mirror, &command_file_option));
   char *command_argv[] = {"prog", "--", "mirror"};
   int command_index = -1;
   bool used_default = false;
@@ -261,6 +267,9 @@ int libflags_parsing_contract(void) {
   flags_command_resolution_t resolution;
   assert(flags_resolve_command_ex(root, 3, implicit_argv, &resolution));
   assert(resolution.command == mirror && resolution.used_implicit_command && !resolution.options_ended);
+  char *short_implicit_argv[] = {"prog", "-f", "movie.mp4"};
+  assert(flags_resolve_command_ex(root, 3, short_implicit_argv, &resolution));
+  assert(resolution.command == mirror && resolution.used_implicit_command && resolution.first_positional_index == -1);
   flags_command_t *client = flags_command_create(root, "client", "client mode");
   static const flags_option_spec_t shared_option = {.name = "shared"};
   static const flags_option_spec_t override_option = {.name = "port", .description = "client port"};
@@ -282,9 +291,12 @@ int libflags_parsing_contract(void) {
   assert(flags_set_logging(command_context, &(flags_logging_config_t){.callback = capture_command_diagnostic}));
   char *late_binary_argv[] = {"prog", "client", "--port", "8080"};
   assert(flags_resolve_command_ex(root, 4, late_binary_argv, &resolution));
+  assert(flags_command_validate_order(command_context, root, 4, late_binary_argv, &resolution));
+  char *root_only_argv[] = {"prog", "client", "--shared"};
+  assert(flags_resolve_command_ex(root, 3, root_only_argv, &resolution));
   command_diagnostic[0] = '\0';
-  assert(!flags_command_validate_order(command_context, root, 4, late_binary_argv, &resolution));
-  assert(strstr(command_diagnostic, "--port") && strstr(command_diagnostic, "client"));
+  assert(!flags_command_validate_order(command_context, root, 3, root_only_argv, &resolution));
+  assert(strstr(command_diagnostic, "--shared") && strstr(command_diagnostic, "client"));
   flags_destroy(command_context);
   char *stdin_argv[] = {"prog", "-"};
   assert(flags_resolve_command_ex(root, 2, stdin_argv, &resolution));

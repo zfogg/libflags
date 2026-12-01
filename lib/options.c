@@ -444,6 +444,7 @@ bool flags_parse(flags_context_t *context, int argc, char **argv, flags_parse_re
   memset(result, 0, sizeof(*result));
   bool ended = false;
   int first = argc;
+  int positional_count = 0;
   for (int i = 1; i < argc; ++i) {
     char *argument = argv[i];
     if (!ended && strcmp(argument, "--") == 0) {
@@ -466,21 +467,18 @@ bool flags_parse(flags_context_t *context, int argc, char **argv, flags_parse_re
       const flags_option_spec_t *option = flags_lookup(context->schema, option_name);
       if (!option)
         return false;
-      const char *text = NULL;
-      if (option->argument_requirement != FLAGS_ARGUMENT_NONE) {
-        if (argument[1] == '-') {
-          const char *equals = strchr(argument + 2, '=');
-          if (equals)
-            text = equals + 1;
-        }
-        else if (i + 1 < argc && strcmp(argv[i + 1], "--") != 0) {
+      const char *text = equals ? equals + 1 : NULL;
+      if (!text && option->argument_requirement != FLAGS_ARGUMENT_NONE) {
+        if (i + 1 < argc && strcmp(argv[i + 1], "--") != 0 &&
+            (option->argument_requirement == FLAGS_ARGUMENT_REQUIRED || argv[i + 1][0] != '-')) {
           text = argv[++i];
         } else if (option->argument_requirement == FLAGS_ARGUMENT_REQUIRED) {
           return false;
         }
       }
       flags_value_t value = {.boolean = true};
-      if (text && !flags_parse_value(context, option, text, &value))
+      bool optional_callback = option->argument_requirement == FLAGS_ARGUMENT_OPTIONAL && option->parse;
+      if ((text || optional_callback) && !flags_parse_value(context, option, text, &value))
         return false;
       if (!text && option->type == FLAGS_TYPE_BOOL && option->default_operation == FLAGS_VALUE_TOGGLE) {
         flags_value_t current = {0};
@@ -490,6 +488,12 @@ bool flags_parse(flags_context_t *context, int argc, char **argv, flags_parse_re
       }
       if (!flags_set(context, option->name, &value, FLAGS_SOURCE_COMMAND_LINE))
         return false;
+      continue;
+    }
+    if (context->schema->argument_order == FLAGS_POSITIONAL_PERMUTE) {
+      int target = 1 + positional_count++;
+      memmove(&argv[target + 1], &argv[target], (size_t)(i - target) * sizeof(*argv));
+      argv[target] = argument;
       continue;
     }
     if (first == argc && !ended && context->schema->argument_order == FLAGS_POSITIONAL_ONLY_AFTER_TERMINATOR)
@@ -503,6 +507,11 @@ bool flags_parse(flags_context_t *context, int argc, char **argv, flags_parse_re
   result->first_positional_index = first;
   result->positional_argc = first == argc ? 0 : argc - first;
   result->positional_argv = first == argc ? NULL : &argv[first];
+  if (context->schema->argument_order == FLAGS_POSITIONAL_PERMUTE) {
+    result->first_positional_index = positional_count ? 1 : argc;
+    result->positional_argc = positional_count;
+    result->positional_argv = positional_count ? &argv[1] : NULL;
+  }
   return flags_apply_positional_specs(context, result);
 }
 

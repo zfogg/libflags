@@ -232,14 +232,20 @@ bool flags_resolve_command_ex(flags_command_t *root, int argc, char **argv, flag
       const char *equals = strchr(name, '=');
       size_t length = equals ? (size_t)(equals - name) : strlen(name);
       const flags_option_spec_t *option = find_option(command, name, length);
-      for (size_t j = 0; j < root->implicit_count; ++j)
-        if (strlen(root->implicit_commands[j].option_name) == length && !strncmp(root->implicit_commands[j].option_name, name, length)) {
+      if (!option && command == root)
+        option = find_direct_option(root->default_command, name, length);
+      for (size_t j = 0; command == root && result->command_index < 0 && j < root->implicit_count; ++j)
+        if ((option && !strcmp(root->implicit_commands[j].option_name, option->name)) ||
+            (strlen(root->implicit_commands[j].option_name) == length && !strncmp(root->implicit_commands[j].option_name, name, length))) {
           command = root->implicit_commands[j].command;
+          option = find_option(command, name, length);
           result->used_default_command = false;
           result->used_implicit_command = true;
           break;
         }
-      if (option && option->argument_requirement != FLAGS_ARGUMENT_NONE && !equals && i + 1 < argc)
+      if (option && !equals && i + 1 < argc && strcmp(argv[i + 1], "--") != 0 &&
+          (option->argument_requirement == FLAGS_ARGUMENT_REQUIRED ||
+           (option->argument_requirement == FLAGS_ARGUMENT_OPTIONAL && argv[i + 1][0] != '-')))
         ++i;
       continue;
     }
@@ -271,14 +277,17 @@ bool flags_command_validate_order(flags_context_t *context, const flags_command_
 
   for (int i = resolution->command_index + 1; i < argc; ++i) {
     const char *argument = argv[i];
-    if (!argument || argument[0] != '-' || argument[1] == '\0' || !strcmp(argument, "--"))
+    if (argument && !strcmp(argument, "--"))
+      break;
+    if (!argument || argument[0] != '-' || argument[1] == '\0')
       continue;
     const char *name = argument + 1;
     if (*name == '-')
       ++name;
     const char *equals = strchr(name, '=');
     size_t length = equals ? (size_t)(equals - name) : strlen(name);
-    if (find_direct_option(root, name, length)) {
+    const flags_option_spec_t *option = find_direct_option(resolution->command, name, length);
+    if (!option && find_direct_option(root, name, length)) {
       char option_name[128];
       size_t copy_length = length < sizeof(option_name) - 1 ? length : sizeof(option_name) - 1;
       memcpy(option_name, name, copy_length);
@@ -286,6 +295,10 @@ bool flags_command_validate_order(flags_context_t *context, const flags_command_
       report_order_error(context, option_name, flags_command_name(resolution->command));
       return false;
     }
+    if (option && !equals && i + 1 < argc && strcmp(argv[i + 1], "--") != 0 &&
+        (option->argument_requirement == FLAGS_ARGUMENT_REQUIRED ||
+         (option->argument_requirement == FLAGS_ARGUMENT_OPTIONAL && argv[i + 1][0] != '-')))
+      ++i;
   }
   return true;
 }
