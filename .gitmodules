@@ -19,3 +19,6 @@
 [submodule "deps/cmake-utils"]
 	path = deps/cmake-utils
 	url = https://github.com/zfogg/cmake-utils.git
+[submodule "deps/cyaml"]
+	path = deps/cyaml
+	url = https://github.com/andrewmd5/cyaml.git

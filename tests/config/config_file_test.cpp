@@ -2,6 +2,7 @@
 #include <catch2/generators/catch_generators.hpp>
 
 #include <filesystem>
+#include <fstream>
 #include <limits>
 #include <memory>
 #include <string>
@@ -42,7 +43,7 @@ struct ConfigContext {
 };
 
 struct ConfigOutput {
-  const char *path = "libflags-config-round-trip.json";
+  std::string path;
 
   ~ConfigOutput() {
     std::error_code error;
@@ -55,6 +56,64 @@ std::string fixture(const char *name) {
 }
 
 } // namespace
+
+TEST_CASE("YAML config reads a single nested mapping and writes typed values", "[yaml][config]") {
+  ConfigContext input;
+  REQUIRE(input.context);
+  REQUIRE(flags_config_load_yaml(input.context.get(), fixture("valid.yaml").c_str()));
+
+  CHECK(input.values.enabled);
+  CHECK(input.values.count == std::numeric_limits<int64_t>::min());
+  CHECK(input.values.limit == std::numeric_limits<uint64_t>::max());
+  CHECK(input.values.port == 65535);
+  CHECK(input.values.ratio == 1.2345678901234567);
+  CHECK(input.values.coverage.automatic);
+  CHECK(input.values.mode == 1);
+  REQUIRE(input.values.label);
+  CHECK(std::string(input.values.label) == "hello\n\"world\"");
+
+  ConfigOutput output{"libflags-config-round-trip.yaml"};
+  REQUIRE(flags_config_write_yaml(input.context.get(), output.path.c_str()));
+  {
+    std::ifstream file(output.path);
+    std::string first_line;
+    REQUIRE(std::getline(file, first_line));
+    CHECK(first_line.find("enabled") != std::string::npos);
+  }
+  ConfigContext restored;
+  REQUIRE(restored.context);
+  REQUIRE(flags_config_load_yaml(restored.context.get(), output.path.c_str()));
+  CHECK(restored.values.enabled);
+  CHECK(restored.values.count == input.values.count);
+  CHECK(restored.values.limit == input.values.limit);
+  CHECK(restored.values.port == input.values.port);
+  CHECK(restored.values.ratio == input.values.ratio);
+  CHECK(restored.values.coverage.automatic);
+  CHECK(restored.values.mode == input.values.mode);
+  REQUIRE(restored.values.label);
+  CHECK(std::string(restored.values.label) == input.values.label);
+}
+
+TEST_CASE("YAML config preserves explicit values", "[yaml][config]") {
+  ConfigContext config;
+  REQUIRE(config.context);
+  REQUIRE(flags_set_text(config.context.get(), "port", "4444", FLAGS_SOURCE_COMMAND_LINE));
+  REQUIRE(flags_config_load_yaml(config.context.get(), fixture("valid.yaml").c_str()));
+  CHECK(config.values.port == 4444);
+  CHECK(config.values.enabled);
+  CHECK(flags_was_explicitly_set(config.context.get(), "label"));
+}
+
+TEST_CASE("YAML config rejects invalid streams and values", "[yaml][config]") {
+  const char *name = GENERATE("malformed.yaml", "non-object.yaml", "multiple.yaml", "duplicate.yaml", "wrong-type.yaml", "out-of-range.yaml", "embedded-nul.yaml", "missing.yaml");
+  CAPTURE(name);
+  ConfigContext config;
+  REQUIRE(config.context);
+  CHECK_FALSE(flags_config_load_yaml(config.context.get(), fixture(name).c_str()));
+  CHECK_FALSE(config.values.enabled);
+  CHECK(config.values.count == 0);
+  CHECK(config.values.label == nullptr);
+}
 
 TEST_CASE("JSON config applies nested schema keys and preserves explicit values", "[json][config]") {
   ConfigContext config;
@@ -79,11 +138,11 @@ TEST_CASE("JSON config round trips typed scalars through a file", "[json][config
   REQUIRE(original.context);
   REQUIRE(flags_config_load_json(original.context.get(), fixture("valid.json").c_str()));
 
-  ConfigOutput output;
-  REQUIRE(flags_config_write_json(original.context.get(), output.path));
+  ConfigOutput output{"libflags-config-round-trip.json"};
+  REQUIRE(flags_config_write_json(original.context.get(), output.path.c_str()));
   ConfigContext restored;
   REQUIRE(restored.context);
-  REQUIRE(flags_config_load_json(restored.context.get(), output.path));
+  REQUIRE(flags_config_load_json(restored.context.get(), output.path.c_str()));
 
   CHECK(restored.values.enabled == original.values.enabled);
   CHECK(restored.values.count == original.values.count);

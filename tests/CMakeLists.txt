@@ -23,7 +23,7 @@ add_executable(libflags-test parsing/flags_test.c catch2_tests.cpp)
 target_link_libraries(libflags-test PRIVATE libflags Catch2::Catch2WithMain)
 catch_discover_tests(libflags-test DL_PATHS ${LIBFLAGS_TEST_DLL_PATHS})
 
-add_executable(libflags-json-test json/flags_json_test.c json/config_json_test.cpp catch2_tests.cpp)
+add_executable(libflags-json-test json/flags_json_test.c config/config_file_test.cpp catch2_tests.cpp)
 target_compile_features(libflags-json-test PRIVATE cxx_std_20)
 target_compile_definitions(libflags-json-test PRIVATE LIBFLAGS_JSON_CONTRACT_TEST
   LIBFLAGS_CONFIG_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/config")

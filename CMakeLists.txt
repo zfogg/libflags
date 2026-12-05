@@ -30,6 +30,7 @@ set(LIBFLAGS_PCRE2_INCLUDE_DIRS "" CACHE STRING "PCRE2 include directories suppl
 set(LIBFLAGS_PCRE2_LIBRARIES "" CACHE STRING "PCRE2 libraries or targets supplied by the embedding project")
 set(LIBFLAGS_YYJSON_INCLUDE_DIRS "" CACHE STRING "yyjson include directories supplied by the embedding project")
 set(LIBFLAGS_YYJSON_LIBRARIES "" CACHE STRING "yyjson libraries or targets supplied by the embedding project")
+set(LIBFLAGS_CYAML_SOURCE_DIR "${LIBFLAGS_SOURCE_DIR}/deps/cyaml" CACHE PATH "Existing cyaml source tree")
 set(LIBFLAGS_UTF8PROC_SOURCE_DIR "${LIBFLAGS_SOURCE_DIR}/deps/utf8proc" CACHE PATH
     "Existing utf8proc source tree")
 set(LIBFLAGS_UTF8PROC_TARGET "" CACHE STRING
@@ -95,6 +96,7 @@ set_target_properties(libflags-tomlc17 PROPERTIES
   WINDOWS_EXPORT_ALL_SYMBOLS ON)
 libflags_configure_pcre2()
 libflags_configure_yyjson()
+libflags_configure_cyaml()
 if(NOT LIBFLAGS_UTF8PROC_TARGET)
   if(TARGET utf8proc::utf8proc)
     set(LIBFLAGS_UTF8PROC_TARGET utf8proc::utf8proc)
@@ -148,6 +150,11 @@ foreach(_libflags_dependency_target IN ITEMS utf8proc pcre2-8-static yyjson)
   endif()
 endforeach()
 unset(_libflags_dependency_target)
+if(PROJECT_IS_TOP_LEVEL)
+  install(TARGETS cyaml_static ${_libflags_export_args}
+    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    PUBLIC_HEADER DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+endif()
 install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 if(EXISTS "${LIBFLAGS_LIBPLATFORM_SOURCE_DIR}/include")
   install(DIRECTORY "${LIBFLAGS_LIBPLATFORM_SOURCE_DIR}/include/"

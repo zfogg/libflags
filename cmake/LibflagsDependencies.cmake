@@ -1,5 +1,22 @@
 include(FetchContent)
 
+function(libflags_configure_cyaml)
+  if(TARGET cyaml_static)
+    return()
+  endif()
+  if(NOT EXISTS "${LIBFLAGS_CYAML_SOURCE_DIR}/CMakeLists.txt")
+    message(FATAL_ERROR "cyaml sources missing at ${LIBFLAGS_CYAML_SOURCE_DIR}. Run git submodule update --init.")
+  endif()
+  set(CYAML_BUILD_TESTS OFF)
+  set(CYAML_BUILD_SHARED OFF)
+  set(CYAML_BUILD_STATIC ON)
+  set(CYAML_ENABLE_LTO OFF)
+  add_subdirectory("${LIBFLAGS_CYAML_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/cyaml" EXCLUDE_FROM_ALL)
+  set_target_properties(cyaml_static PROPERTIES
+    POSITION_INDEPENDENT_CODE ON
+    PUBLIC_HEADER "${LIBFLAGS_CYAML_SOURCE_DIR}/src/cyaml.h")
+endfunction()
+
 function(libflags_configure_yyjson)
   if(LIBFLAGS_YYJSON_INCLUDE_DIRS AND LIBFLAGS_YYJSON_LIBRARIES)
     foreach(_include_dir IN LISTS LIBFLAGS_YYJSON_INCLUDE_DIRS)

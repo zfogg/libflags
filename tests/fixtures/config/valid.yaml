@@ -1,0 +1,15 @@
+enabled: "true"
+count: -9223372036854775808
+limit: 18446744073709551615
+max-port: &max-port 0xffff
+network:
+  port: *max-port
+render:
+  detail:
+    ratio: 1.2345678901234567
+    "l\u0061bel": |-
+      hello
+      "world"
+  coverage: auto
+mode: loud
+unknown: [ignored, null]

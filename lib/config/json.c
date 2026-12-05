@@ -1,4 +1,5 @@
 #include <libflags/config.h>
+#include "internal.h"
 #include <libplatform/filesystem.h>
 #include <yyjson.h>
 
@@ -20,31 +21,7 @@ static yyjson_val *flags_config_find_json_value(yyjson_val *object, const char *
 static bool flags_config_apply_json_value(flags_context_t *context, const flags_option_spec_t *option, yyjson_val *input) {
   if (yyjson_is_str(input)) {
     const char *text = yyjson_get_str(input);
-    if (strlen(text) != yyjson_get_len(input))
-      return false;
-
-    // The document owns the text. Only use parsers that can store a value
-    // independent of it or consume it immediately through a callback.
-    switch (option->type) {
-    case FLAGS_TYPE_STRING:
-    case FLAGS_TYPE_BOOL:
-    case FLAGS_TYPE_INT64:
-    case FLAGS_TYPE_UINT64:
-    case FLAGS_TYPE_PORT:
-    case FLAGS_TYPE_DURATION:
-    case FLAGS_TYPE_SIZE:
-    case FLAGS_TYPE_RATE:
-    case FLAGS_TYPE_DOUBLE:
-    case FLAGS_TYPE_PERCENT:
-    case FLAGS_TYPE_DECIBEL:
-    case FLAGS_TYPE_ENUM:
-      break;
-    default:
-      if (!option->parse && option->storage_size != 0)
-        return false;
-      break;
-    }
-    return flags_set_text(context, option->name, text, FLAGS_SOURCE_CONFIG);
+    return strlen(text) == yyjson_get_len(input) && flags_config_set_text(context, option, text);
   }
 
   if (option->type == FLAGS_TYPE_CUSTOM) {
@@ -193,12 +170,10 @@ static bool flags_config_write_json_option(const flags_context_t *context, const
   return flags_config_add_json_value(document, root, option->config_key ? option->config_key : option->name, entry);
 }
 
-bool flags_config_write_json(const flags_context_t *context, const char *path) {
-  if (!context || !path)
-    return false;
+char *flags_config_serialize_json(const flags_context_t *context, size_t *size) {
   yyjson_mut_doc *document = yyjson_mut_doc_new(NULL);
   if (!document)
-    return false;
+    return NULL;
 
   yyjson_mut_val *root = yyjson_mut_obj(document);
   yyjson_mut_doc_set_root(document, root);
@@ -207,16 +182,17 @@ bool flags_config_write_json(const flags_context_t *context, const char *path) {
   for (size_t i = 0; success && i < schema->option_count; ++i)
     success = flags_config_write_json_option(context, &schema->options[i], document, root);
 
-  size_t length = 0;
-  char *json = success ? yyjson_mut_write(document, YYJSON_WRITE_PRETTY | YYJSON_WRITE_NEWLINE_AT_END, &length) : NULL;
+  char *json = success ? yyjson_mut_write(document, YYJSON_WRITE_PRETTY | YYJSON_WRITE_NEWLINE_AT_END, size) : NULL;
   yyjson_mut_doc_free(document);
-  if (!json)
-    return false;
+  return json;
+}
 
-  FILE *output = strcmp(path, "-") == 0 ? stdout : platform_fopen("libflags_config", path, "wb");
-  success = output && fwrite(json, 1, length, output) == length;
-  if (output)
-    success = (output == stdout ? fflush(output) : fclose(output)) == 0 && success;
+bool flags_config_write_json(const flags_context_t *context, const char *path) {
+  if (!context || !path)
+    return false;
+  size_t size = 0;
+  char *json = flags_config_serialize_json(context, &size);
+  bool success = json && flags_config_write_bytes(path, json, size);
   free(json);
   return success;
 }

@@ -1,9 +1,43 @@
 #include <libflags/config.h>
+#include "internal.h"
 #include <libplatform/filesystem.h>
 #include <tomlc17.h>
 
 #include <stdio.h>
 #include <string.h>
+
+bool flags_config_set_text(flags_context_t *context, const flags_option_spec_t *option, const char *text) {
+  // A file parser owns the text. Store an independent value, or let an
+  // application parser or callback consume it while it is still available.
+  switch (option->type) {
+  case FLAGS_TYPE_STRING:
+  case FLAGS_TYPE_BOOL:
+  case FLAGS_TYPE_INT64:
+  case FLAGS_TYPE_UINT64:
+  case FLAGS_TYPE_PORT:
+  case FLAGS_TYPE_DURATION:
+  case FLAGS_TYPE_SIZE:
+  case FLAGS_TYPE_RATE:
+  case FLAGS_TYPE_DOUBLE:
+  case FLAGS_TYPE_PERCENT:
+  case FLAGS_TYPE_DECIBEL:
+  case FLAGS_TYPE_ENUM:
+    break;
+  default:
+    if (!option->parse && option->storage_size != 0)
+      return false;
+    break;
+  }
+  return flags_set_text(context, option->name, text, FLAGS_SOURCE_CONFIG);
+}
+
+bool flags_config_write_bytes(const char *path, const char *data, size_t size) {
+  FILE *output = strcmp(path, "-") == 0 ? stdout : platform_fopen("libflags_config", path, "wb");
+  if (!output)
+    return false;
+  bool written = fwrite(data, 1, size, output) == size;
+  return (output == stdout ? fflush(output) : fclose(output)) == 0 && written;
+}
 
 static bool flags_config_write_string(FILE *output, const char *name, const char *value) {
   if (fprintf(output, "%s = \"", name) < 0)

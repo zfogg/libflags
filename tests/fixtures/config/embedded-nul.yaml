@@ -1,0 +1,3 @@
+render:
+  detail:
+    label: "hello\x00world"

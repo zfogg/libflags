@@ -11,6 +11,7 @@ set(LIBFLAGS_SOURCES
   builder/builder.c
   config/config.c
   config/json.c
+  config/yaml.c
     config/keys.c
     storage.c
   completions/completions.c
