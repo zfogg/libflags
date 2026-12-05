@@ -10,6 +10,7 @@ set(LIBFLAGS_SOURCES
   parsing/parsers.c
   builder/builder.c
   config/config.c
+  config/json.c
     config/keys.c
     storage.c
   completions/completions.c

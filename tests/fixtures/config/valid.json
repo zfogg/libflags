@@ -1,0 +1,12 @@
+{
+  "enabled": "true",
+  "count": -9223372036854775808,
+  "limit": 18446744073709551615,
+  "network": {"port": 65535},
+  "render": {
+    "detail": {"ratio": 2, "label": "hello\n\"world\""},
+    "coverage": "auto"
+  },
+  "mode": "loud",
+  "unrecognized": ["ignored", null]
+}
