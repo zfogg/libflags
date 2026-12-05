@@ -502,6 +502,18 @@ bool flags_split_arguments(int argc, char **argv, flags_parse_result_t *result);
  * @return Whether the context is valid.
  */
 bool flags_validate(const flags_context_t *context);
+typedef bool (*flags_explicit_validate_callback_t)(const flags_context_t *context,
+                                                   const flags_option_spec_t *option,
+                                                   void *user_data,
+                                                   char *error,
+                                                   size_t error_size);
+bool flags_validate_explicit(const flags_context_t *context,
+                             flags_explicit_validate_callback_t callback,
+                             void *user_data,
+                             char *error,
+                             size_t error_size);
+bool flags_report_parse_error(const flags_context_t *context, int argc,
+                              char **argv, char *error, size_t error_size);
 /**
  * @brief Returns the caller-owned storage bound to a context.
  * @param context Context to inspect.

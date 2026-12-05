@@ -189,6 +189,85 @@ bool flags_validate(const flags_context_t *context) {
   return true;
 }
 
+bool flags_validate_explicit(const flags_context_t *context,
+                             flags_explicit_validate_callback_t callback,
+                             void *user_data, char *error, size_t error_size) {
+  if (!context || !callback || !flags_validate_storage(context))
+    return false;
+  for (size_t i = 0; i < context->schema->option_count; ++i) {
+    const flags_option_spec_t *option = &context->schema->options[i];
+    if (flags_was_explicitly_set(context, option->name) &&
+        !callback(context, option, user_data, error, error_size))
+      return false;
+  }
+  return true;
+}
+
+static bool flags_option_matches(const flags_option_spec_t *option,
+                                 const char *name) {
+  if (!option || !name)
+    return false;
+  if (strcmp(option->name, name) == 0 ||
+      (option->short_name && name[0] == option->short_name && !name[1]))
+    return true;
+  for (size_t i = 0; i < option->alias_count; ++i)
+    if (option->aliases[i] && strcmp(option->aliases[i], name) == 0)
+      return true;
+  return false;
+}
+
+bool flags_report_parse_error(const flags_context_t *context, int argc,
+                              char **argv, char *error, size_t error_size) {
+  const flags_schema_t *schema = flags_context_schema(context);
+  if (!schema || !argv || argc < 0 || !error || error_size == 0)
+    return false;
+  for (int i = 1; i < argc && strcmp(argv[i], "--") != 0; ++i) {
+    const char *arg = argv[i];
+    if (arg[0] != '-' || !arg[1])
+      continue;
+    const char *name_start = arg + (arg[1] == '-' ? 2 : 1);
+    const char *equals = strchr(name_start, '=');
+    size_t length = equals ? (size_t)(equals - name_start) : strlen(name_start);
+    char name[256];
+    if (length >= sizeof(name)) {
+      snprintf(error, error_size, "Option name is too long");
+      return false;
+    }
+    memcpy(name, name_start, length);
+    name[length] = '\0';
+    const flags_option_spec_t *option = NULL;
+    for (size_t j = 0; j < schema->option_count; ++j)
+      if (flags_option_matches(&schema->options[j], name)) {
+        option = &schema->options[j];
+        break;
+      }
+    if (!option) {
+      snprintf(error, error_size, "Unknown option: %.*s",
+               (int)(name_start - arg + length), arg);
+      return false;
+    }
+    const char *value = equals ? equals + 1 : NULL;
+    if (!value && option->argument_requirement != FLAGS_ARGUMENT_NONE) {
+      if (i + 1 < argc && strcmp(argv[i + 1], "--") != 0 &&
+          (option->argument_requirement == FLAGS_ARGUMENT_REQUIRED ||
+           argv[i + 1][0] != '-'))
+        value = argv[++i];
+      else if (option->argument_requirement == FLAGS_ARGUMENT_REQUIRED) {
+        snprintf(error, error_size, "Option --%s requires a value", option->name);
+        return false;
+      }
+    }
+    flags_value_t unused = {0};
+    if (value && !option->parse &&
+        !flags_parse_text(context, option->name, value, &unused)) {
+      snprintf(error, error_size, "Invalid value for option --%s", option->name);
+      return false;
+    }
+  }
+  snprintf(error, error_size, "Failed to parse command-line options");
+  return false;
+}
+
 void *flags_context_storage(flags_context_t *context) {
   return context ? context->storage : NULL;
 }
