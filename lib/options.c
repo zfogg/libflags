@@ -127,10 +127,13 @@ flags_context_t *flags_create(const flags_schema_t *schema, void *storage, size_
     free(context);
     return NULL;
   }
-  context->stats = calloc(schema->option_count, sizeof(*context->stats));
-  if (!context->stats) {
-    free(context);
-    return NULL;
+  if (schema->option_count) {
+    context->stats = calloc(schema->option_count, sizeof(*context->stats));
+    if (!context->stats) {
+      mutex_destroy(&context->mutex);
+      free(context);
+      return NULL;
+    }
   }
   return context;
 }

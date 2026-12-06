@@ -61,6 +61,20 @@ std::string fixture(const char *name) {
 
 } // namespace
 
+TEST_CASE("A schema with no options writes loadable JSON and YAML mappings", "[config]") {
+  const auto format = GENERATE(FLAGS_CONFIG_JSON, FLAGS_CONFIG_YAML);
+  const flags_schema_t empty_schema{};
+  std::unique_ptr<flags_context_t, decltype(&flags_destroy)> context{flags_create(&empty_schema, nullptr, 0), flags_destroy};
+  REQUIRE(context);
+  ConfigOutput output{"libflags-unified-empty"};
+  REQUIRE(flags_config_write(context.get(), output.path.c_str(), format));
+  std::ifstream file(output.path);
+  std::string first_line;
+  REQUIRE(std::getline(file, first_line));
+  CHECK(first_line.starts_with(format == FLAGS_CONFIG_YAML ? "---" : "{"));
+  REQUIRE(flags_config_load(context.get(), output.path.c_str(), format));
+}
+
 TEST_CASE("Unified config round trips scalar values and preserves CLI precedence", "[config]") {
   const char *extension = GENERATE(".toml", ".JSON", ".yaml", ".YML");
   CAPTURE(extension);
