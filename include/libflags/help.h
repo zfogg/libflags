@@ -17,3 +17,8 @@
  *       remain the caller's responsibility.
  */
 bool flags_help_write_options(const flags_schema_t *schema, const char *program_name, const char *description, FILE *output);
+
+/** Writes named option groups in order of first appearance in the schema. */
+bool flags_help_write_grouped_options(const flags_schema_t *schema,
+                                      const char *program_name,
+                                      const char *description, FILE *output);
