@@ -207,7 +207,9 @@ bool flags_config_write_yaml(const flags_context_t *context, const char *path) {
     return false;
   cyaml_error_t error;
   cyaml_doc_t *document = cyaml_parse(json, size, NULL, &error);
-  char *yaml = document ? cyaml_emit(document, NULL, &size) : NULL;
+  cyaml_emit_opts_t options = CYAML_EMIT_DEFAULT;
+  options.doc_start = document && cyaml_map_len(cyaml_root(document)) == 0;
+  char *yaml = document ? cyaml_emit(document, &options, &size) : NULL;
   cyaml_free(document);
   free(json);
   bool success = yaml && flags_config_write_bytes(path, yaml, size);

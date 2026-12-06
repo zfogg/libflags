@@ -1,10 +1,159 @@
 #include <libflags/config.h>
 #include "internal.h"
 #include <libplatform/filesystem.h>
+#include <libplatform/util/string.h>
 #include <tomlc17.h>
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+
+static const struct {
+  const char *extension;
+  flags_config_format_t format;
+} config_extensions[] = {{".toml", FLAGS_CONFIG_TOML}, {".json", FLAGS_CONFIG_JSON}, {".yaml", FLAGS_CONFIG_YAML}, {".yml", FLAGS_CONFIG_YAML}};
+
+static bool flags_config_extension_matches(const char *extension, const char *expected) {
+  while (*expected) {
+    char c = *extension++;
+    if (c >= 'A' && c <= 'Z')
+      c = (char)(c - 'A' + 'a');
+    if (c != *expected++)
+      return false;
+  }
+  return *extension == '\0';
+}
+
+flags_config_format_t flags_config_format_from_path(const char *path) {
+  const char *extension = path ? strrchr(path, '.') : NULL;
+  if (!extension)
+    return FLAGS_CONFIG_AUTO;
+  for (size_t i = 0; i < sizeof(config_extensions) / sizeof(*config_extensions); ++i)
+    if (flags_config_extension_matches(extension, config_extensions[i].extension))
+      return config_extensions[i].format;
+  return FLAGS_CONFIG_AUTO;
+}
+
+flags_config_format_t flags_config_format_from_name(const char *name) {
+  if (name)
+    for (size_t i = 0; i < sizeof(config_extensions) / sizeof(*config_extensions); ++i)
+      if (flags_config_extension_matches(name, config_extensions[i].extension + 1))
+        return config_extensions[i].format;
+  return FLAGS_CONFIG_AUTO;
+}
+
+static bool flags_config_valid_basename(const char *basename) {
+  return basename && *basename && !strpbrk(basename, "/\\");
+}
+
+static bool flags_config_join_path(const char *directory, const char *filename, char *path, size_t size) {
+  size_t length = strlen(directory);
+  const char *separator = length && directory[length - 1] != '/' && directory[length - 1] != '\\' ? "/" : "";
+  int written = snprintf(path, size, "%s%s%s", directory, separator, filename);
+  return written >= 0 && (size_t)written < size;
+}
+
+static bool flags_config_add_user_file(config_file_list_t *files, const char *path) {
+  if (!platform_is_regular_file(path))
+    return true;
+  for (size_t i = 0; i < files->count; ++i)
+    if (strcmp(files->files[i].path, path) == 0)
+      return true;
+
+  char *copy = platform_strdup(path);
+  if (!copy)
+    return false;
+  if (files->count == files->capacity) {
+    config_file_result_t *grown = realloc(files->files, (files->count + 1) * sizeof(*files->files));
+    if (!grown) {
+      free(copy);
+      return false;
+    }
+    files->files = grown;
+    ++files->capacity;
+  }
+  if (files->count)
+    memmove(files->files + 1, files->files, files->count * sizeof(*files->files));
+  files->files[0] = (config_file_result_t){.path = copy, .exists = true};
+  ++files->count;
+  for (size_t i = 1; i < files->count && i <= UINT8_MAX; ++i)
+    files->files[i].priority = (uint8_t)i;
+  return true;
+}
+
+flags_config_search_result_t flags_config_discover(const char *basename, config_file_list_t *files, const char **extension) {
+  if (extension)
+    *extension = NULL;
+  if (!files)
+    return FLAGS_CONFIG_SEARCH_ERROR;
+  *files = (config_file_list_t){0};
+  if (!flags_config_valid_basename(basename))
+    return FLAGS_CONFIG_SEARCH_ERROR;
+
+  char *directory = platform_get_config_dir();
+  const char *found_extension = NULL;
+  flags_config_search_result_t result = FLAGS_CONFIG_SEARCH_OK;
+  for (size_t i = 0; i < sizeof(config_extensions) / sizeof(*config_extensions); ++i) {
+    char filename[PLATFORM_MAX_PATH_LENGTH];
+    char user_path[PLATFORM_MAX_PATH_LENGTH];
+    const char *suffix = config_extensions[i].extension;
+    int length = snprintf(filename, sizeof(filename), "%s%s", basename, suffix);
+    config_file_list_t matches = {0};
+    if (length < 0 || (size_t)length >= sizeof(filename) || platform_find_config_file(filename, &matches) != 0 ||
+        (directory && (!flags_config_join_path(directory, filename, user_path, sizeof(user_path)) || !flags_config_add_user_file(&matches, user_path)))) {
+      result = FLAGS_CONFIG_SEARCH_ERROR;
+    } else if (matches.count) {
+      if (found_extension) {
+        result = FLAGS_CONFIG_SEARCH_CONFLICT;
+      } else {
+        *files = matches;
+        matches = (config_file_list_t){0};
+        found_extension = suffix;
+      }
+    }
+    config_file_list_destroy(&matches);
+    if (result != FLAGS_CONFIG_SEARCH_OK)
+      break;
+  }
+  free(directory);
+  if (result != FLAGS_CONFIG_SEARCH_OK) {
+    config_file_list_destroy(files);
+    *files = (config_file_list_t){0};
+  } else if (extension) {
+    *extension = found_extension;
+  }
+  return result;
+}
+
+bool flags_config_load(flags_context_t *context, const char *path, flags_config_format_t format) {
+  if (format == FLAGS_CONFIG_AUTO)
+    format = flags_config_format_from_path(path);
+  switch (format) {
+  case FLAGS_CONFIG_TOML:
+    return flags_config_load_toml(context, path);
+  case FLAGS_CONFIG_JSON:
+    return flags_config_load_json(context, path);
+  case FLAGS_CONFIG_YAML:
+    return flags_config_load_yaml(context, path);
+  default:
+    return false;
+  }
+}
+
+bool flags_config_write(const flags_context_t *context, const char *path, flags_config_format_t format) {
+  if (format == FLAGS_CONFIG_AUTO)
+    format = flags_config_format_from_path(path);
+  switch (format) {
+  case FLAGS_CONFIG_TOML:
+    return flags_config_write_toml(context, path);
+  case FLAGS_CONFIG_JSON:
+    return flags_config_write_json(context, path);
+  case FLAGS_CONFIG_YAML:
+    return flags_config_write_yaml(context, path);
+  default:
+    return false;
+  }
+}
 
 bool flags_config_set_text(flags_context_t *context, const flags_option_spec_t *option, const char *text) {
   // A file parser owns the text. Store an independent value, or let an
@@ -129,7 +278,12 @@ static bool flags_config_apply_datum(flags_context_t *context, const flags_optio
 bool flags_config_load_toml(flags_context_t *context, const char *path) {
   if (!context || !path)
     return false;
-  toml_result_t result = toml_parse_file_ex(path);
+  FILE *input = strcmp(path, "-") == 0 ? stdin : platform_fopen("libflags_config", path, "rb");
+  if (!input)
+    return false;
+  toml_result_t result = toml_parse_file(input);
+  if (input != stdin)
+    fclose(input);
   if (!result.ok)
     return false;
   bool success = true;
@@ -199,16 +353,18 @@ bool flags_config_write_toml(const flags_context_t *context, const char *path) {
       break;
     case FLAGS_TYPE_DOUBLE:
     case FLAGS_TYPE_PERCENT:
-    case FLAGS_TYPE_DECIBEL:
-      fprintf(output, "%s = %.17g\n", field, value.number);
+    case FLAGS_TYPE_DECIBEL: {
+      char number[64];
+      int length = snprintf(number, sizeof(number), "%.17g", value.number);
+      if (length < 0 || (size_t)length >= sizeof(number) || fprintf(output, "%s = %s%s\n", field, number, strspn(number, "-0123456789") == (size_t)length ? ".0" : "") < 0)
+        success = false;
       break;
+    }
     default:
       if (!flags_config_write_string(output, field, value.string))
         success = false;
       break;
     }
   }
-  if (output != stdout)
-    success = fclose(output) == 0 && success;
-  return success;
+  return (output == stdout ? fflush(output) : fclose(output)) == 0 && success;
 }

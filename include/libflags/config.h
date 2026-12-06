@@ -3,6 +3,62 @@
  */
 #pragma once
 #include <libflags/flags.h>
+#include <libplatform/filesystem.h>
+
+/** @brief File format for configuration import and export. */
+typedef enum flags_config_format {
+  FLAGS_CONFIG_AUTO, /**< Infer the format from the file extension. */
+  FLAGS_CONFIG_TOML, /**< TOML. */
+  FLAGS_CONFIG_JSON, /**< JSON. */
+  FLAGS_CONFIG_YAML, /**< YAML 1.2. */
+} flags_config_format_t;
+
+/**
+ * @brief Recognizes .toml, .json, .yaml, and .yml case-insensitively.
+ * @param path File path to inspect.
+ * @return The recognized format, or FLAGS_CONFIG_AUTO for an unknown extension.
+ */
+flags_config_format_t flags_config_format_from_path(const char *path);
+
+/** @brief Recognizes the format names toml, json, yaml, and yml. */
+flags_config_format_t flags_config_format_from_name(const char *name);
+
+/** @brief Outcome of a configuration file search. */
+typedef enum flags_config_search_result {
+  FLAGS_CONFIG_SEARCH_OK, /**< Search completed, possibly with no matches. */
+  FLAGS_CONFIG_SEARCH_CONFLICT, /**< Files with different extensions were found. */
+  FLAGS_CONFIG_SEARCH_ERROR, /**< Search could not be completed. */
+} flags_config_search_result_t;
+
+/**
+ * @brief Finds configuration files in the application's platform locations.
+ * @param basename Filename without a format extension, such as `config`.
+ * @param files Destination for matches in priority order, highest first. Release
+ *              with config_file_list_destroy() after a successful search.
+ * @param extension Optional destination for the matching lowercase extension,
+ *                  including the dot, or NULL when no files were found.
+ * @return Conflict if multiple supported extensions are present, including
+ *         `.yaml` and `.yml`. Files with the same extension can be layered.
+ */
+flags_config_search_result_t flags_config_discover(const char *basename, config_file_list_t *files, const char **extension);
+
+/**
+ * @brief Loads configuration in the selected format.
+ * @param context Context whose schema and storage receive the values.
+ * @param path Input file, or `-` for standard input with an explicit format.
+ * @param format Explicit format or FLAGS_CONFIG_AUTO to infer it from @p path.
+ * @return `true` on success. An unrecognized extension in AUTO mode fails.
+ */
+bool flags_config_load(flags_context_t *context, const char *path, flags_config_format_t format);
+
+/**
+ * @brief Writes configuration in the selected format.
+ * @param context Context whose values are serialized.
+ * @param path Output file, or `-` for standard output with an explicit format.
+ * @param format Explicit format or FLAGS_CONFIG_AUTO to infer it from @p path.
+ * @return `true` on success. An unrecognized extension in AUTO mode fails.
+ */
+bool flags_config_write(const flags_context_t *context, const char *path, flags_config_format_t format);
 
 /**
  * @brief Imports matching dotted TOML keys with configuration precedence.

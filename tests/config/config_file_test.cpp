@@ -36,10 +36,14 @@ constexpr flags_option_spec_t options[] = {
     {.name = "label", .config_key = "render.detail.label", .type = FLAGS_TYPE_STRING, .storage_offset = offsetof(ConfigValues, label), .storage_size = sizeof(char *), .dynamic_string = true},
 };
 constexpr flags_schema_t schema = {.options = options, .option_count = sizeof(options) / sizeof(*options)};
+constexpr flags_option_spec_t shared_options[] = {options[0], options[1], options[3], options[4], options[7]};
+constexpr flags_schema_t shared_schema = {.options = shared_options, .option_count = sizeof(shared_options) / sizeof(*shared_options)};
 
 struct ConfigContext {
   ConfigValues values;
-  std::unique_ptr<flags_context_t, decltype(&flags_destroy)> context{flags_create(&schema, &values, sizeof(values)), flags_destroy};
+  std::unique_ptr<flags_context_t, decltype(&flags_destroy)> context;
+
+  explicit ConfigContext(const flags_schema_t &spec = schema) : context(flags_create(&spec, &values, sizeof(values)), flags_destroy) {}
 };
 
 struct ConfigOutput {
@@ -56,6 +60,50 @@ std::string fixture(const char *name) {
 }
 
 } // namespace
+
+TEST_CASE("Unified config round trips scalar values and preserves CLI precedence", "[config]") {
+  const char *extension = GENERATE(".toml", ".JSON", ".yaml", ".YML");
+  CAPTURE(extension);
+  ConfigOutput output{std::string("libflags-unified") + extension};
+  ConfigContext source(shared_schema);
+  REQUIRE(source.context);
+  REQUIRE(flags_set_text(source.context.get(), "enabled", "true", FLAGS_SOURCE_CONFIG));
+  REQUIRE(flags_set_text(source.context.get(), "count", "-15", FLAGS_SOURCE_CONFIG));
+  REQUIRE(flags_set_text(source.context.get(), "port", "8500", FLAGS_SOURCE_CONFIG));
+  REQUIRE(flags_set_text(source.context.get(), "ratio", "1.25", FLAGS_SOURCE_CONFIG));
+  REQUIRE(flags_set_text(source.context.get(), "label", "quoted \"value\"", FLAGS_SOURCE_CONFIG));
+  REQUIRE(flags_config_write(source.context.get(), output.path.c_str(), FLAGS_CONFIG_AUTO));
+
+  ConfigContext target(shared_schema);
+  REQUIRE(target.context);
+  REQUIRE(flags_set_text(target.context.get(), "port", "9000", FLAGS_SOURCE_COMMAND_LINE));
+  REQUIRE(flags_config_load(target.context.get(), output.path.c_str(), FLAGS_CONFIG_AUTO));
+  CHECK(target.values.enabled);
+  CHECK(target.values.count == -15);
+  CHECK(target.values.port == 9000);
+  CHECK(target.values.ratio == 1.25);
+  REQUIRE(target.values.label);
+  CHECK(std::string(target.values.label) == "quoted \"value\"");
+}
+
+TEST_CASE("Explicit config formats work with an extensionless path", "[config]") {
+  auto format = GENERATE(FLAGS_CONFIG_TOML, FLAGS_CONFIG_JSON, FLAGS_CONFIG_YAML);
+  CHECK(flags_config_format_from_name("YML") == FLAGS_CONFIG_YAML);
+  ConfigOutput output{"libflags-explicit-config"};
+  ConfigContext source(shared_schema);
+  REQUIRE(source.context);
+  REQUIRE(flags_set_text(source.context.get(), "label", "extensionless", FLAGS_SOURCE_CONFIG));
+  CHECK_FALSE(flags_config_write(source.context.get(), output.path.c_str(), FLAGS_CONFIG_AUTO));
+  CHECK_FALSE(flags_config_load(source.context.get(), "-", FLAGS_CONFIG_AUTO));
+  REQUIRE(flags_config_write(source.context.get(), output.path.c_str(), format));
+
+  ConfigContext target(shared_schema);
+  REQUIRE(target.context);
+  CHECK_FALSE(flags_config_load(target.context.get(), output.path.c_str(), FLAGS_CONFIG_AUTO));
+  REQUIRE(flags_config_load(target.context.get(), output.path.c_str(), format));
+  REQUIRE(target.values.label);
+  CHECK(std::string(target.values.label) == "extensionless");
+}
 
 TEST_CASE("YAML config reads a single nested mapping and writes typed values", "[yaml][config]") {
   ConfigContext input;
