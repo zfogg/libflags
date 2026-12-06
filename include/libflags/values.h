@@ -7,6 +7,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <libflags/flags.h>
+#include <libplatform/size.h>
 
 /**
  * @brief Owned list of string values parsed from comma-separated text.
@@ -80,6 +81,9 @@ bool flags_parse_duration(const char *text, uint64_t *nanoseconds);
  * @return Whether parsing succeeded.
  */
 bool flags_parse_size(const char *text, uint64_t *bytes);
+
+/** Parse a size without narrowing the byte count to 64 bits. */
+bool flags_parse_size_wide(const char *text, platform_data_size_t *bytes);
 /**
  * @brief Parses one spelling from an enum table.
  * @param text Input spelling.

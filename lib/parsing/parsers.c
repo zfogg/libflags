@@ -1,4 +1,5 @@
 #include <libflags/values.h>
+#include <libplatform/size.h>
 
 #include <ctype.h>
 #include <errno.h>
@@ -178,29 +179,11 @@ bool flags_parse_duration(const char *text, uint64_t *out) {
 }
 
 bool flags_parse_size(const char *text, uint64_t *out) {
-  if (!text || !out)
-    return false;
-  double number;
-  const char *suffix;
-  if (!parse_number(text, &number, &suffix) || number < 0.0)
-    return false;
-  uint64_t multiplier = 1;
-  if (equal_case_insensitive(suffix, "k") || equal_case_insensitive(suffix, "kb"))
-    multiplier = 1000ULL;
-  else if (equal_case_insensitive(suffix, "kiB"))
-    multiplier = 1024ULL;
-  else if (equal_case_insensitive(suffix, "m") || equal_case_insensitive(suffix, "mb"))
-    multiplier = 1000ULL * 1000ULL;
-  else if (equal_case_insensitive(suffix, "miB"))
-    multiplier = 1024ULL * 1024ULL;
-  else if (equal_case_insensitive(suffix, "g") || equal_case_insensitive(suffix, "gb"))
-    multiplier = 1000ULL * 1000ULL * 1000ULL;
-  else if (equal_case_insensitive(suffix, "giB"))
-    multiplier = 1024ULL * 1024ULL * 1024ULL;
-  else if (*suffix != '\0')
-    return false;
-  *out = (uint64_t)(number * (double)multiplier);
-  return true;
+  return platform_parse_size_u64(text, out);
+}
+
+bool flags_parse_size_wide(const char *text, platform_data_size_t *out) {
+  return platform_parse_data_size(text, out);
 }
 
 bool flags_parse_enum(const char *text, const char *const *values, size_t count, size_t *out) {

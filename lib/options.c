@@ -10,6 +10,7 @@
 #include <ctype.h>
 #include <errno.h>
 #include <stdio.h>
+#include <errno.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
@@ -438,9 +439,14 @@ static bool flags_parse_value(flags_context_t *context, const flags_option_spec_
   case FLAGS_TYPE_DURATION:
     return flags_parse_duration(text, &out->unsigned_integer);
   case FLAGS_TYPE_UINT64:
+    if (!*text || text[strspn(text, "0123456789")])
+      return false;
+    errno = 0;
+    out->unsigned_integer = strtoull(text, &end, 10);
+    return errno != ERANGE && *end == '\0';
   case FLAGS_TYPE_SIZE:
   case FLAGS_TYPE_RATE:
-    return option->type == FLAGS_TYPE_UINT64 ? (out->unsigned_integer = strtoull(text, &end, 10), end != text && *end == '\0') : flags_parse_size(text, &out->unsigned_integer);
+    return flags_parse_size(text, &out->unsigned_integer);
   case FLAGS_TYPE_DOUBLE:
     out->number = strtod(text, &end);
     return end != text && *end == '\0';

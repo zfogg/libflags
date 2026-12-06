@@ -1,6 +1,8 @@
 #include <libflags/format.h>
+#include <libplatform/size.h>
 
 #include <stdio.h>
+#include <string.h>
 
 const char *flags_type_placeholder(flags_value_type_t type) {
   switch (type) {
@@ -14,6 +16,8 @@ const char *flags_type_placeholder(flags_value_type_t type) {
   case FLAGS_TYPE_PERCENT:
   case FLAGS_TYPE_DECIBEL:
     return "NUMBER";
+  case FLAGS_TYPE_SIZE:
+    return "SIZE";
   case FLAGS_TYPE_STRING:
   case FLAGS_TYPE_PATH:
   case FLAGS_TYPE_FILE:
@@ -39,9 +43,16 @@ int flags_format_default_value(flags_value_type_t type, const void *default_valu
     return snprintf(buffer, buffer_size, "%lld", (long long)*(const int64_t *)default_value);
   case FLAGS_TYPE_UINT64:
   case FLAGS_TYPE_DURATION:
-  case FLAGS_TYPE_SIZE:
   case FLAGS_TYPE_RATE:
     return snprintf(buffer, buffer_size, "%llu", (unsigned long long)*(const uint64_t *)default_value);
+  case FLAGS_TYPE_SIZE: {
+    platform_data_size_t size;
+    snprintf(size.bytes, sizeof(size.bytes), "%llu",
+             (unsigned long long)*(const uint64_t *)default_value);
+    char formatted[48];
+    platform_format_data_size(&size, false, formatted, sizeof(formatted));
+    return snprintf(buffer, buffer_size, "%s", formatted);
+  }
   case FLAGS_TYPE_DOUBLE:
     return snprintf(buffer, buffer_size, "%.2f", *(const double *)default_value);
   case FLAGS_TYPE_STRING:

@@ -314,6 +314,13 @@ int libflags_parsing_contract(void) {
   assert(flags_parse_bool_relaxed("ON", &enabled) && enabled);
   assert(flags_parse_duration("500ms", &duration) && duration == 500000000ULL);
   assert(flags_parse_size("4KiB", &size) && size == 4096ULL);
+  assert(flags_parse_size("0.5 Mb", &size) && size == 500000ULL);
+  assert(flags_parse_size("1024 Bits", &size) && size == 128ULL);
+  assert(!flags_parse_size("1 mB", &size) && size == 128ULL);
+  assert(!flags_parse_size("18446744073709551616", &size));
+  platform_data_size_t wide = {0};
+  assert(flags_parse_size_wide("999999 Yottabytes", &wide));
+  assert(strcmp(wide.bytes, "999999000000000000000000000000") == 0);
   assert(flags_parse_decibel_or_auto("auto", &decibel) && decibel.automatic);
   flags_percent_t percent = {0};
   assert(flags_parse_percent_or_auto("auto", &percent) && percent.automatic);
