@@ -24,6 +24,17 @@ add_library(libflags ${LIBFLAGS_SOURCES})
 add_library(libflags::libflags ALIAS libflags)
 set_target_properties(libflags PROPERTIES
   OUTPUT_NAME flags
-  POSITION_INDEPENDENT_CODE ON
-  WINDOWS_EXPORT_ALL_SYMBOLS ON)
+  POSITION_INDEPENDENT_CODE ON)
+
+cmake_utils_set_explicit_api(libflags)
+get_target_property(_api_type libflags TYPE)
+if(_api_type STREQUAL "SHARED_LIBRARY")
+  target_compile_definitions(libflags PRIVATE FLAGS_BUILDING_DLL)
+  if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_link_options(libflags PRIVATE "LINKER:--exclude-libs,ALL")
+  endif()
+else()
+  target_compile_definitions(libflags PUBLIC FLAGS_STATIC)
+endif()
+
 libflags_configure_target(libflags)

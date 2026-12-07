@@ -7,6 +7,7 @@
  * environment, and TOML updates.
  */
 #pragma once
+#include <libflags/api.h>
 #include <libflags/flags.h>
 
 /**
@@ -50,7 +51,7 @@ typedef struct flags_patch_result {
  * @param result Optional result summary.
  * @return true when the JSON document was valid and applied or was a no-op.
  */
-bool flags_apply_json(flags_context_t *context, const char *json, size_t length, uint64_t expected_revision, flags_source_t source, flags_patch_result_t *result);
+FLAGS_API bool flags_apply_json(flags_context_t *context, const char *json, size_t length, uint64_t expected_revision, flags_source_t source, flags_patch_result_t *result);
 
 /**
  * @brief Serializes the current typed values into a caller-owned JSON string.
@@ -60,10 +61,10 @@ bool flags_apply_json(flags_context_t *context, const char *json, size_t length,
  * @return Whether serialization succeeded.
  * @note Release the returned string with flags_free_json().
  */
-bool flags_snapshot_json(const flags_context_t *context, char **out_json, uint64_t *out_revision);
+FLAGS_API bool flags_snapshot_json(const flags_context_t *context, char **out_json, uint64_t *out_revision);
 
 /**
  * @brief Frees a string returned by flags_snapshot_json().
  * @param json JSON string to release.
  */
-void flags_free_json(char *json);
+FLAGS_API void flags_free_json(char *json);

@@ -2,6 +2,7 @@
  * @brief Generic shell completion generation.
  */
 #pragma once
+#include <libflags/api.h>
 #include <stdio.h>
 #include <libflags/flags.h>
 
@@ -26,14 +27,14 @@ typedef enum flags_completion_shell {
  * @param shell Shell dialect.
  * @return Lowercase shell name, or `"unknown"`.
  */
-const char *flags_completion_shell_name(flags_completion_shell_t shell);
+FLAGS_API const char *flags_completion_shell_name(flags_completion_shell_t shell);
 
 /**
  * @brief Parses a shell name without regard to case.
  * @param name Shell name such as `bash`, `fish`, or `zsh`.
  * @return Matching shell, or `FLAGS_COMPLETION_UNKNOWN`.
  */
-flags_completion_shell_t flags_completion_shell_parse(const char *name);
+FLAGS_API flags_completion_shell_t flags_completion_shell_parse(const char *name);
 
 /**
  * @brief Writes a completion script using only schema metadata.
@@ -48,4 +49,4 @@ flags_completion_shell_t flags_completion_shell_parse(const char *name);
  * @return `true` when generation succeeds.
  * @note The caller opens and closes @p output.
  */
-bool flags_completion_write(const flags_schema_t *schema, const char *command_name, flags_completion_shell_t shell, FILE *output);
+FLAGS_API bool flags_completion_write(const flags_schema_t *schema, const char *command_name, flags_completion_shell_t shell, FILE *output);

@@ -2,6 +2,7 @@
  * @brief Generic TOML, JSON, and YAML configuration import/export for a flags context.
  */
 #pragma once
+#include <libflags/api.h>
 #include <libflags/flags.h>
 #include <libplatform/filesystem.h>
 
@@ -18,10 +19,10 @@ typedef enum flags_config_format {
  * @param path File path to inspect.
  * @return The recognized format, or FLAGS_CONFIG_AUTO for an unknown extension.
  */
-flags_config_format_t flags_config_format_from_path(const char *path);
+FLAGS_API flags_config_format_t flags_config_format_from_path(const char *path);
 
 /** @brief Recognizes the format names toml, json, yaml, and yml. */
-flags_config_format_t flags_config_format_from_name(const char *name);
+FLAGS_API flags_config_format_t flags_config_format_from_name(const char *name);
 
 /** @brief Outcome of a configuration file search. */
 typedef enum flags_config_search_result {
@@ -40,7 +41,7 @@ typedef enum flags_config_search_result {
  * @return Conflict if multiple supported extensions are present, including
  *         `.yaml` and `.yml`. Files with the same extension can be layered.
  */
-flags_config_search_result_t flags_config_discover(const char *basename, config_file_list_t *files, const char **extension);
+FLAGS_API flags_config_search_result_t flags_config_discover(const char *basename, config_file_list_t *files, const char **extension);
 
 /**
  * @brief Loads configuration in the selected format.
@@ -49,7 +50,7 @@ flags_config_search_result_t flags_config_discover(const char *basename, config_
  * @param format Explicit format or FLAGS_CONFIG_AUTO to infer it from @p path.
  * @return `true` on success. An unrecognized extension in AUTO mode fails.
  */
-bool flags_config_load(flags_context_t *context, const char *path, flags_config_format_t format);
+FLAGS_API bool flags_config_load(flags_context_t *context, const char *path, flags_config_format_t format);
 
 /**
  * @brief Writes configuration in the selected format.
@@ -58,7 +59,7 @@ bool flags_config_load(flags_context_t *context, const char *path, flags_config_
  * @param format Explicit format or FLAGS_CONFIG_AUTO to infer it from @p path.
  * @return `true` on success. An unrecognized extension in AUTO mode fails.
  */
-bool flags_config_write(const flags_context_t *context, const char *path, flags_config_format_t format);
+FLAGS_API bool flags_config_write(const flags_context_t *context, const char *path, flags_config_format_t format);
 
 /**
  * @brief Imports matching dotted TOML keys with configuration precedence.
@@ -66,14 +67,14 @@ bool flags_config_write(const flags_context_t *context, const char *path, flags_
  * @param path TOML path, or `-` for standard input.
  * @return `true` when the document is valid and applied.
  */
-bool flags_config_load_toml(flags_context_t *context, const char *path);
+FLAGS_API bool flags_config_load_toml(flags_context_t *context, const char *path);
 /**
  * @brief Writes the currently bound scalar values as a TOML document.
  * @param context Context whose values are serialized.
  * @param path Output path, or `-` for standard output.
  * @return `true` when the document was written successfully.
  */
-bool flags_config_write_toml(const flags_context_t *context, const char *path);
+FLAGS_API bool flags_config_write_toml(const flags_context_t *context, const char *path);
 
 /**
  * @brief Imports matching keys from a JSON object with configuration precedence.
@@ -84,7 +85,7 @@ bool flags_config_write_toml(const flags_context_t *context, const char *path);
  * @param path JSON path, or `-` for standard input.
  * @return `true` when the document is valid and applied.
  */
-bool flags_config_load_json(flags_context_t *context, const char *path);
+FLAGS_API bool flags_config_load_json(flags_context_t *context, const char *path);
 
 /**
  * @brief Writes bound scalar values as a JSON object using schema config keys.
@@ -95,7 +96,7 @@ bool flags_config_load_json(flags_context_t *context, const char *path);
  * @param path Output path, or `-` for standard output.
  * @return `true` when the document was written successfully.
  */
-bool flags_config_write_json(const flags_context_t *context, const char *path);
+FLAGS_API bool flags_config_write_json(const flags_context_t *context, const char *path);
 
 /**
  * @brief Imports a single YAML 1.2 configuration mapping.
@@ -107,7 +108,7 @@ bool flags_config_write_json(const flags_context_t *context, const char *path);
  * @param path YAML path, or `-` for standard input.
  * @return `true` when the document is valid and applied.
  */
-bool flags_config_load_yaml(flags_context_t *context, const char *path);
+FLAGS_API bool flags_config_load_yaml(flags_context_t *context, const char *path);
 
 /**
  * @brief Writes bound scalar values as a YAML mapping using schema config keys.
@@ -115,4 +116,4 @@ bool flags_config_load_yaml(flags_context_t *context, const char *path);
  * @param path Output path, or `-` for standard output.
  * @return `true` when the document was written successfully.
  */
-bool flags_config_write_yaml(const flags_context_t *context, const char *path);
+FLAGS_API bool flags_config_write_yaml(const flags_context_t *context, const char *path);
