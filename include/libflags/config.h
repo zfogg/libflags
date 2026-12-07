@@ -61,7 +61,7 @@ FLAGS_API bool flags_config_load(flags_context_t *context, const char *path, fla
  * @return `true` on success. Each schema key is resolved in the section first
  *         and falls back to the same key at the root if absent.
  */
-bool flags_config_load_scoped(flags_context_t *context, const char *path, flags_config_format_t format,
+FLAGS_API bool flags_config_load_scoped(flags_context_t *context, const char *path, flags_config_format_t format,
                               const char *scope);
 
 /**
