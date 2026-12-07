@@ -125,16 +125,23 @@ flags_config_search_result_t flags_config_discover(const char *basename, config_
   return result;
 }
 
+static bool flags_config_load_toml_scoped(flags_context_t *context, const char *path, const char *scope);
+
 bool flags_config_load(flags_context_t *context, const char *path, flags_config_format_t format) {
+  return flags_config_load_scoped(context, path, format, NULL);
+}
+
+bool flags_config_load_scoped(flags_context_t *context, const char *path, flags_config_format_t format,
+                              const char *scope) {
   if (format == FLAGS_CONFIG_AUTO)
     format = flags_config_format_from_path(path);
   switch (format) {
   case FLAGS_CONFIG_TOML:
-    return flags_config_load_toml(context, path);
+    return flags_config_load_toml_scoped(context, path, scope);
   case FLAGS_CONFIG_JSON:
-    return flags_config_load_json(context, path);
+    return flags_config_load_json_scoped(context, path, scope);
   case FLAGS_CONFIG_YAML:
-    return flags_config_load_yaml(context, path);
+    return flags_config_load_yaml_scoped(context, path, scope);
   default:
     return false;
   }
@@ -276,6 +283,10 @@ static bool flags_config_apply_datum(flags_context_t *context, const flags_optio
 }
 
 bool flags_config_load_toml(flags_context_t *context, const char *path) {
+  return flags_config_load_toml_scoped(context, path, NULL);
+}
+
+static bool flags_config_load_toml_scoped(flags_context_t *context, const char *path, const char *scope) {
   if (!context || !path)
     return false;
   FILE *input = strcmp(path, "-") == 0 ? stdin : platform_fopen("libflags_config", path, "rb");
@@ -287,10 +298,14 @@ bool flags_config_load_toml(flags_context_t *context, const char *path) {
   if (!result.ok)
     return false;
   bool success = true;
+  toml_datum_t section = scope ? toml_get(result.toptab, scope) : (toml_datum_t){0};
   const flags_schema_t *schema = flags_context_schema(context);
   for (size_t i = 0; i < schema->option_count; ++i) {
     const flags_option_spec_t *option = &schema->options[i];
-    toml_datum_t datum = toml_seek(result.toptab, option->config_key ? option->config_key : option->name);
+    const char *key = option->config_key ? option->config_key : option->name;
+    toml_datum_t datum = toml_seek(section, key);
+    if (datum.type == TOML_UNKNOWN)
+      datum = toml_seek(result.toptab, key);
     if (datum.type != TOML_UNKNOWN && !flags_config_apply_datum(context, option, datum)) {
       success = false;
       break;

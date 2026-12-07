@@ -52,6 +52,18 @@ flags_config_search_result_t flags_config_discover(const char *basename, config_
 bool flags_config_load(flags_context_t *context, const char *path, flags_config_format_t format);
 
 /**
+ * @brief Loads configuration with per-option overrides in a top-level section.
+ * @param context Context whose schema and storage receive the values.
+ * @param path Input file, or `-` for standard input with an explicit format.
+ * @param format Explicit format or FLAGS_CONFIG_AUTO to infer it from @p path.
+ * @param scope Top-level section name, or NULL to use only the root.
+ * @return `true` on success. Each schema key is resolved in the section first
+ *         and falls back to the same key at the root if absent.
+ */
+bool flags_config_load_scoped(flags_context_t *context, const char *path, flags_config_format_t format,
+                              const char *scope);
+
+/**
  * @brief Writes configuration in the selected format.
  * @param context Context whose values are serialized.
  * @param path Output file, or `-` for standard output with an explicit format.
