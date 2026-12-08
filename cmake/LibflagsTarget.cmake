@@ -24,6 +24,14 @@ function(libflags_configure_target target)
   target_link_libraries(${target} PUBLIC
     "$<LINK_ONLY:libplatform::libplatform>"
     "$<LINK_ONLY:libflags-tomlc17>")
+  if(WIN32)
+    get_target_property(_libplatform_type libplatform::libplatform TYPE)
+    if(_libplatform_type STREQUAL "STATIC_LIBRARY")
+      # LINK_ONLY drops the dependency's usage requirements. Carry the
+      # linkage markers so callers do not import symbols from a static library.
+      target_compile_definitions(${target} PUBLIC PLATFORM_STATIC LIBPLATFORM_STATIC)
+    endif()
+  endif()
   target_link_libraries(${target} PRIVATE cyaml_static)
   if(LIBFLAGS_UTF8PROC_TARGET AND TARGET "${LIBFLAGS_UTF8PROC_TARGET}")
     target_link_libraries(${target} PUBLIC "${LIBFLAGS_UTF8PROC_TARGET}")
