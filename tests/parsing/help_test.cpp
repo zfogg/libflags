@@ -23,7 +23,8 @@ TEST_CASE("Rich help composes a program's sections and schema", "[help]") {
   }
 
   int32_t jobs = 4;
-  flags_option_spec_t options[3] = {};
+  uint16_t retries = 101;
+  flags_option_spec_t options[4] = {};
   options[0].name = "jobs";
   options[0].short_name = 'j';
   options[0].description = "Number of workers to start for this transfer.";
@@ -39,10 +40,18 @@ TEST_CASE("Rich help composes a program's sections and schema", "[help]") {
   options[2].name = "retries";
   options[2].group = "TRANSFER";
   options[2].type = FLAGS_TYPE_UINT64;
+  options[2].storage_size = sizeof(retries);
+  options[2].default_value = &retries;
   options[2].argument_requirement = FLAGS_ARGUMENT_OPTIONAL;
+  options[3].name = "token";
+  options[3].group = "TRANSFER";
+  options[3].type = FLAGS_TYPE_STRING;
+  options[3].secret = true;
+  options[3].default_value = "secret-default";
+  options[3].argument_requirement = FLAGS_ARGUMENT_REQUIRED;
   flags_schema_t schema = {};
   schema.options = options;
-  schema.option_count = 3;
+  schema.option_count = 4;
 
   REQUIRE(flags_help_write_title(&style, "fetch", "Fetch a file"));
   REQUIRE(flags_help_write_section(&style, "USAGE"));
@@ -58,6 +67,8 @@ TEST_CASE("Rich help composes a program's sections and schema", "[help]") {
   CHECK((text.find("\xe2\x80\x94") != std::string::npos) == style.utf8);
   CHECK(text.find("    Number of workers to\n    start for this\n    transfer.\n") != std::string::npos);
   CHECK(text.find("(default: 4)") != std::string::npos);
+  CHECK(text.find("(default: 101)") != std::string::npos);
+  CHECK(text.find("secret-default") == std::string::npos);
   CHECK(text.find("(env: FETCH_JOBS)") != std::string::npos);
   CHECK(text.find("TRANSFER") < text.find("--jobs"));
   CHECK(text.find("--jobs") < text.find("--retries"));

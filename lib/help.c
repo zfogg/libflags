@@ -41,16 +41,59 @@ static size_t flags_help_option_width(const flags_schema_t *schema) {
 }
 
 static const char *flags_help_default(const flags_option_spec_t *option, char *buffer, size_t buffer_size) {
-  if (!option->default_value || !buffer || buffer_size == 0)
+  if (!option->default_value || option->secret || !buffer || buffer_size == 0)
     return NULL;
-  // Integer options can bind to a narrower field than their parser's type.
-  if ((option->type == FLAGS_TYPE_INT64 || option->type == FLAGS_TYPE_PORT) && option->storage_size == sizeof(int32_t)) {
-    int32_t value;
-    memcpy(&value, option->default_value, sizeof(value));
-    snprintf(buffer, buffer_size, "%ld", (long)value);
-    return buffer;
+  const void *value = option->default_value;
+  size_t size = option->storage_size;
+  bool signed_integer = option->type == FLAGS_TYPE_INT64;
+  bool unsigned_integer =
+      option->type == FLAGS_TYPE_PORT || option->type == FLAGS_TYPE_UINT64 || option->type == FLAGS_TYPE_DURATION || option->type == FLAGS_TYPE_SIZE || option->type == FLAGS_TYPE_RATE;
+  int64_t integer;
+  uint64_t unsigned_value;
+  double number;
+  // Promote a bound primitive before passing it to the formatter, which
+  // expects the full-width parser type.
+  if (size && size < sizeof(uint64_t) && (signed_integer || unsigned_integer)) {
+    switch (size) {
+    case sizeof(uint8_t): {
+      uint8_t stored;
+      memcpy(&stored, value, sizeof(stored));
+      unsigned_value = stored;
+      integer = (int8_t)stored;
+      break;
+    }
+    case sizeof(uint16_t): {
+      uint16_t stored;
+      memcpy(&stored, value, sizeof(stored));
+      unsigned_value = stored;
+      integer = (int16_t)stored;
+      break;
+    }
+    case sizeof(uint32_t): {
+      uint32_t stored;
+      memcpy(&stored, value, sizeof(stored));
+      unsigned_value = stored;
+      integer = (int32_t)stored;
+      break;
+    }
+    default:
+      return NULL;
+    }
+    if (option->type == FLAGS_TYPE_PORT) {
+      integer = (int64_t)unsigned_value;
+      value = &integer;
+    } else {
+      value = signed_integer ? (const void *)&integer : (const void *)&unsigned_value;
+    }
+  } else if (option->type == FLAGS_TYPE_DOUBLE && size && size < sizeof(double)) {
+    if (size != sizeof(float))
+      return NULL;
+    float stored;
+    memcpy(&stored, value, sizeof(stored));
+    number = stored;
+    value = &number;
   }
-  return flags_format_default_value(option->type, option->default_value, buffer, buffer_size) > 0 ? buffer : NULL;
+  return flags_format_default_value(option->type, value, buffer, buffer_size) > 0 ? buffer : NULL;
 }
 
 static bool write_help_heading(const flags_schema_t *schema, const char *program_name, const char *description, FILE *output) {
