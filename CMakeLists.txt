@@ -66,7 +66,7 @@ if(NOT TARGET libplatform::libplatform AND NOT TARGET libplatform AND NOT TARGET
     set(LIBPLATFORM_BUILD_TESTS OFF CACHE BOOL "Disable libplatform standalone tests" FORCE)
     FetchContent_Declare(libplatform
       GIT_REPOSITORY https://github.com/zfogg/libplatform.git
-      GIT_TAG 15af58085bcbd6db7f511cb4e710332ccbd3b72c
+      GIT_TAG 1452cf5ce936a48556ba11aa0e767072ccc92c67
       SOURCE_DIR "${LIBFLAGS_DEPS_CACHE_ROOT}/libplatform-src")
     FetchContent_MakeAvailable(libplatform)
   endif()
