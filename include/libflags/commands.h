@@ -2,6 +2,7 @@
  * @brief Nested command schemas and command resolution.
  */
 #pragma once
+#include <libflags/api.h>
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -41,19 +42,19 @@ typedef bool (*flags_command_option_classifier_fn)(const char *argument, bool *t
  * @param description Help description.
  * @return New command, or NULL on failure.
  */
-flags_command_t *flags_command_create(flags_command_t *parent, const char *name, const char *description);
+FLAGS_API flags_command_t *flags_command_create(flags_command_t *parent, const char *name, const char *description);
 /**
  * @brief Destroys a command tree and its owned command metadata.
  * @param command Root command to destroy.
  */
-void flags_command_destroy(flags_command_t *command);
+FLAGS_API void flags_command_destroy(flags_command_t *command);
 /**
  * @brief Registers an option descriptor on a command.
  * @param command Command receiving the option.
  * @param spec Option descriptor.
  * @return Whether registration succeeded.
  */
-bool flags_command_add_option(flags_command_t *command, const flags_option_spec_t *spec);
+FLAGS_API bool flags_command_add_option(flags_command_t *command, const flags_option_spec_t *spec);
 /**
  * @brief Collects options visible to a command, including inherited options.
  * @param command Command whose option scope is requested.
@@ -64,13 +65,13 @@ bool flags_command_add_option(flags_command_t *command, const flags_option_spec_
  *       descriptor. Free the returned array with
  *       flags_command_free_options(); descriptor storage remains caller-owned.
  */
-bool flags_command_collect_options(const flags_command_t *command, const flags_option_spec_t ***options, size_t *count);
+FLAGS_API bool flags_command_collect_options(const flags_command_t *command, const flags_option_spec_t ***options, size_t *count);
 /**
  * @brief Frees an array returned by flags_command_collect_options().
  * @param options Array to free, or NULL.
  * @note The descriptors referenced by the array are not freed.
  */
-void flags_command_free_options(const flags_option_spec_t **options);
+FLAGS_API void flags_command_free_options(const flags_option_spec_t **options);
 /**
  * @brief Sets the command callback invoked by the application.
  * @param command Command to configure.
@@ -78,7 +79,7 @@ void flags_command_free_options(const flags_option_spec_t **options);
  * @param user_data Opaque callback data.
  * @return Whether configuration succeeded.
  */
-bool flags_command_set_handler(flags_command_t *command, int (*handler)(flags_context_t *context, void *user_data), void *user_data);
+FLAGS_API bool flags_command_set_handler(flags_command_t *command, int (*handler)(flags_context_t *context, void *user_data), void *user_data);
 /**
  * @brief Sets the root's default resolution target.
  * @param root Root command.
@@ -86,7 +87,7 @@ bool flags_command_set_handler(flags_command_t *command, int (*handler)(flags_co
  *                has an implicit root mode rather than a named command.
  * @return Whether configuration succeeded.
  */
-bool flags_command_set_default(flags_command_t *root, flags_command_t *command);
+FLAGS_API bool flags_command_set_default(flags_command_t *root, flags_command_t *command);
 /**
  * @brief Selects a command implicitly when the named root option is present.
  * @param root Root command.
@@ -94,7 +95,7 @@ bool flags_command_set_default(flags_command_t *root, flags_command_t *command);
  * @param option_name Root option name.
  * @return Whether configuration succeeded.
  */
-bool flags_command_set_implicit_for_option(flags_command_t *root, flags_command_t *command, const char *option_name);
+FLAGS_API bool flags_command_set_implicit_for_option(flags_command_t *root, flags_command_t *command, const char *option_name);
 /**
  * @brief Resolves a command name from argv.
  * @param root Root command.
@@ -104,7 +105,7 @@ bool flags_command_set_implicit_for_option(flags_command_t *root, flags_command_
  * @param used_default Optional default-selection output.
  * @return Resolved command, or NULL when unresolved.
  */
-flags_command_t *flags_resolve_command(flags_command_t *root, int argc, char **argv, int *command_index, bool *used_default);
+FLAGS_API flags_command_t *flags_resolve_command(flags_command_t *root, int argc, char **argv, int *command_index, bool *used_default);
 /**
  * @brief Resolves a command and returns all resolution metadata.
  * @param root Root command.
@@ -113,7 +114,7 @@ flags_command_t *flags_resolve_command(flags_command_t *root, int argc, char **a
  * @param resolution Resolution output.
  * @return Whether resolution succeeded.
  */
-bool flags_resolve_command_ex(flags_command_t *root, int argc, char **argv, flags_command_resolution_t *resolution);
+FLAGS_API bool flags_resolve_command_ex(flags_command_t *root, int argc, char **argv, flags_command_resolution_t *resolution);
 
 /**
  * @brief Rejects root-only options placed after a selected command.
@@ -128,19 +129,19 @@ bool flags_resolve_command_ex(flags_command_t *root, int argc, char **argv, flag
  * @note The callback receives a complete diagnostic sentence but libflags
  *       does not choose its severity, formatting, or output destination.
  */
-bool flags_command_validate_order(flags_context_t *context, const flags_command_t *root, int argc, char **argv, const flags_command_resolution_t *resolution);
+FLAGS_API bool flags_command_validate_order(flags_context_t *context, const flags_command_t *root, int argc, char **argv, const flags_command_resolution_t *resolution);
 /**
  * @brief Returns the command's canonical name.
  * @param command Command to inspect.
  * @return Borrowed command name.
  */
-const char *flags_command_name(const flags_command_t *command);
+FLAGS_API const char *flags_command_name(const flags_command_t *command);
 /**
  * @brief Returns the command's parent, or NULL for a root command.
  * @param command Command to inspect.
  * @return Borrowed parent command.
  */
-flags_command_t *flags_command_parent(const flags_command_t *command);
+FLAGS_API flags_command_t *flags_command_parent(const flags_command_t *command);
 
 /**
  * @brief Builds argv for a resolved command while removing root-level options.
@@ -153,8 +154,8 @@ flags_command_t *flags_command_parent(const flags_command_t *command);
  * @param out_argv Receives an allocated shallow-copy vector.
  * @return Whether the output vector was built.
  */
-bool flags_command_build_argv(int argc, char **argv, int command_index, flags_command_option_classifier_fn classify, void *user_data, int *out_argc, char ***out_argv);
+FLAGS_API bool flags_command_build_argv(int argc, char **argv, int command_index, flags_command_option_classifier_fn classify, void *user_data, int *out_argc, char ***out_argv);
 
 /** @brief Frees a vector returned by flags_command_build_argv(). */
-void flags_command_free_argv(char **argv);
+FLAGS_API void flags_command_free_argv(char **argv);
 

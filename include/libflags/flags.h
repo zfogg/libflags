@@ -6,6 +6,7 @@
  * storage through a getter. The parser treats `--` as control and `-` as data.
  */
 #pragma once
+#include <libflags/api.h>
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -445,30 +446,30 @@ typedef struct flags_schema {
  * @return New context, or NULL on invalid input or allocation failure.
  * @note The caller retains ownership of storage.
  */
-flags_context_t *flags_create(const flags_schema_t *schema, void *storage, size_t storage_size);
+FLAGS_API flags_context_t *flags_create(const flags_schema_t *schema, void *storage, size_t storage_size);
 /**
  * @brief Returns the immutable schema associated with a context.
  * @param context Context to inspect.
  * @return Borrowed schema pointer.
  */
-const flags_schema_t *flags_context_schema(const flags_context_t *context);
+FLAGS_API const flags_schema_t *flags_context_schema(const flags_context_t *context);
 /**
  * @brief Destroys a context without destroying caller-owned storage.
  * @param context Context to destroy.
  */
-void flags_destroy(flags_context_t *context);
+FLAGS_API void flags_destroy(flags_context_t *context);
 /**
  * @brief Destroys a context while leaving dynamic values in bound storage.
  * @param context Context to destroy.
  * @note Dynamic values remain owned by the caller.
  */
-void flags_destroy_preserving_storage(flags_context_t *context);
+FLAGS_API void flags_destroy_preserving_storage(flags_context_t *context);
 /**
  * @brief Copies schema defaults into bound storage.
  * @param context Context to initialize.
  * @return Whether defaults were applied.
  */
-bool flags_set_defaults(flags_context_t *context);
+FLAGS_API bool flags_set_defaults(flags_context_t *context);
 /**
  * @brief Parses flags and returns borrowed positional arguments.
  * @param context Context to update.
@@ -479,7 +480,7 @@ bool flags_set_defaults(flags_context_t *context);
  * @note Positional pointers remain owned by argv. FLAGS_POSITIONAL_PERMUTE
  *       reorders argv in place to group positional arguments.
  */
-bool flags_parse(flags_context_t *context, int argc, char **argv, flags_parse_result_t *result);
+FLAGS_API bool flags_parse(flags_context_t *context, int argc, char **argv, flags_parse_result_t *result);
 /**
  * @brief Applies a positional-only schema to borrowed values.
  * @param context Context to update.
@@ -487,7 +488,7 @@ bool flags_parse(flags_context_t *context, int argc, char **argv, flags_parse_re
  * @param argv Argument vector.
  * @return Whether parsing succeeded.
  */
-bool flags_parse_positionals(flags_context_t *context, int argc, char **argv);
+FLAGS_API bool flags_parse_positionals(flags_context_t *context, int argc, char **argv);
 /**
  * @brief Splits options from positional arguments.
  * @param argc Argument count.
@@ -495,24 +496,24 @@ bool flags_parse_positionals(flags_context_t *context, int argc, char **argv);
  * @param result Parse result destination.
  * @return Whether splitting succeeded.
  */
-bool flags_split_arguments(int argc, char **argv, flags_parse_result_t *result);
+FLAGS_API bool flags_split_arguments(int argc, char **argv, flags_parse_result_t *result);
 /**
  * @brief Validates that a context has usable storage.
  * @param context Context to validate.
  * @return Whether the context is valid.
  */
-bool flags_validate(const flags_context_t *context);
+FLAGS_API bool flags_validate(const flags_context_t *context);
 typedef bool (*flags_explicit_validate_callback_t)(const flags_context_t *context,
                                                    const flags_option_spec_t *option,
                                                    void *user_data,
                                                    char *error,
                                                    size_t error_size);
-bool flags_validate_explicit(const flags_context_t *context,
+FLAGS_API bool flags_validate_explicit(const flags_context_t *context,
                              flags_explicit_validate_callback_t callback,
                              void *user_data,
                              char *error,
                              size_t error_size);
-bool flags_report_parse_error(const flags_context_t *context, int argc,
+FLAGS_API bool flags_report_parse_error(const flags_context_t *context, int argc,
                               char **argv, char *error, size_t error_size);
 /**
  * @brief Returns the caller-owned storage bound to a context.
@@ -520,7 +521,7 @@ bool flags_report_parse_error(const flags_context_t *context, int argc,
  * @return Borrowed storage pointer, or NULL.
  * @note The pointer is valid only while the context remains alive.
  */
-void *flags_context_storage(flags_context_t *context);
+FLAGS_API void *flags_context_storage(flags_context_t *context);
 /**
  * @brief Copies one option value into caller-provided storage.
  * @param context Context to inspect.
@@ -528,7 +529,7 @@ void *flags_context_storage(flags_context_t *context);
  * @param value Destination value.
  * @return Whether the option was found and copied.
  */
-bool flags_get(const flags_context_t *context, const char *name, flags_value_t *value);
+FLAGS_API bool flags_get(const flags_context_t *context, const char *name, flags_value_t *value);
 /**
  * @brief Validates and assigns one option value.
  * @param context Context to update.
@@ -537,7 +538,7 @@ bool flags_get(const flags_context_t *context, const char *name, flags_value_t *
  * @param source Assignment provenance.
  * @return Whether assignment succeeded.
  */
-bool flags_set(flags_context_t *context, const char *name, const flags_value_t *value, flags_source_t source);
+FLAGS_API bool flags_set(flags_context_t *context, const char *name, const flags_value_t *value, flags_source_t source);
 /**
  * @brief Parses and assigns one textual option value.
  * @param context Context to update.
@@ -546,7 +547,7 @@ bool flags_set(flags_context_t *context, const char *name, const flags_value_t *
  * @param source Assignment provenance.
  * @return Whether assignment succeeded.
  */
-bool flags_set_text(flags_context_t *context, const char *name, const char *text, flags_source_t source);
+FLAGS_API bool flags_set_text(flags_context_t *context, const char *name, const char *text, flags_source_t source);
 /**
  * @brief Parses one textual option value without changing context storage.
  * @param context Context providing the descriptor.
@@ -555,7 +556,7 @@ bool flags_set_text(flags_context_t *context, const char *name, const char *text
  * @param value Destination value.
  * @return Whether parsing succeeded.
  */
-bool flags_parse_text(const flags_context_t *context, const char *name, const char *text, flags_value_t *value);
+FLAGS_API bool flags_parse_text(const flags_context_t *context, const char *name, const char *text, flags_value_t *value);
 /**
  * @brief Retrieves a duplicated string value.
  * @param context Context to inspect.
@@ -564,7 +565,7 @@ bool flags_parse_text(const flags_context_t *context, const char *name, const ch
  * @return Whether the option was found and duplicated.
  * @note Release the returned string with free().
  */
-bool flags_get_string(const flags_context_t *context, const char *name, char **value);
+FLAGS_API bool flags_get_string(const flags_context_t *context, const char *name, char **value);
 /**
  * @brief Classifies a string according to an option's dash metadata.
  * @param option Option descriptor.
@@ -572,42 +573,42 @@ bool flags_get_string(const flags_context_t *context, const char *name, char **v
  * @param stream Destination classification.
  * @return Whether classification succeeded.
  */
-bool flags_classify_stream(const flags_option_spec_t *option, const char *text, flags_stream_value_t *stream);
+FLAGS_API bool flags_classify_stream(const flags_option_spec_t *option, const char *text, flags_stream_value_t *stream);
 /**
  * @brief Reports whether an option was explicitly assigned.
  * @param context Context to inspect.
  * @param name Canonical option name.
  * @return Whether the option has an explicit assignment.
  */
-bool flags_was_explicitly_set(const flags_context_t *context, const char *name);
+FLAGS_API bool flags_was_explicitly_set(const flags_context_t *context, const char *name);
 /**
  * @brief Returns the number of successful assignments to an option.
  * @param context Context to inspect.
  * @param name Canonical option name.
  * @return Assignment count, or zero for an unknown option.
  */
-uint64_t flags_change_count(const flags_context_t *context, const char *name);
+FLAGS_API uint64_t flags_change_count(const flags_context_t *context, const char *name);
 /**
  * @brief Reports whether the current value differs from its default.
  * @param context Context to inspect.
  * @param name Canonical option name.
  * @return Whether the value differs from its default.
  */
-bool flags_changed_from_default(const flags_context_t *context, const char *name);
+FLAGS_API bool flags_changed_from_default(const flags_context_t *context, const char *name);
 /**
  * @brief Returns the successful read count.
  * @param context Context to inspect.
  * @param name Canonical option name.
  * @return Read count, or zero for an unknown option.
  */
-uint64_t flags_read_count(const flags_context_t *context, const char *name);
+FLAGS_API uint64_t flags_read_count(const flags_context_t *context, const char *name);
 /**
  * @brief Returns the assignment-attempt count.
  * @param context Context to inspect.
  * @param name Canonical option name.
  * @return Write count, or zero for an unknown option.
  */
-uint64_t flags_write_count(const flags_context_t *context, const char *name);
+FLAGS_API uint64_t flags_write_count(const flags_context_t *context, const char *name);
 /**
  * @brief Copies the last-change timestamp.
  * @param context Context to inspect.
@@ -615,7 +616,7 @@ uint64_t flags_write_count(const flags_context_t *context, const char *name);
  * @param timestamp Destination timestamp.
  * @return Whether a timestamp exists for the option.
  */
-bool flags_last_changed_at(const flags_context_t *context, const char *name, struct timespec *timestamp);
+FLAGS_API bool flags_last_changed_at(const flags_context_t *context, const char *name, struct timespec *timestamp);
 /**
  * @brief Copies the last-read timestamp.
  * @param context Context to inspect.
@@ -623,7 +624,7 @@ bool flags_last_changed_at(const flags_context_t *context, const char *name, str
  * @param timestamp Destination timestamp.
  * @return Whether a timestamp exists for the option.
  */
-bool flags_last_read_at(const flags_context_t *context, const char *name, struct timespec *timestamp);
+FLAGS_API bool flags_last_read_at(const flags_context_t *context, const char *name, struct timespec *timestamp);
 /**
  * @brief Returns elapsed nanoseconds since the last change.
  * @param context Context to inspect.
@@ -631,21 +632,21 @@ bool flags_last_read_at(const flags_context_t *context, const char *name, struct
  * @param nanoseconds Destination elapsed time.
  * @return Whether the option has a recorded change.
  */
-bool flags_time_since_change(const flags_context_t *context, const char *name, uint64_t *nanoseconds);
+FLAGS_API bool flags_time_since_change(const flags_context_t *context, const char *name, uint64_t *nanoseconds);
 /**
  * @brief Installs or clears the context logging hook.
  * @param context Context to configure.
  * @param config Logging configuration, or NULL to clear it.
  * @return Whether the configuration was accepted.
  */
-bool flags_set_logging(flags_context_t *context, const flags_logging_config_t *config);
+FLAGS_API bool flags_set_logging(flags_context_t *context, const flags_logging_config_t *config);
 /**
  * @brief Installs per-context automatic environment-variable configuration.
  * @param context Context to configure.
  * @param config Environment configuration, or NULL to clear it.
  * @return Whether configuration succeeded.
  */
-bool flags_set_environment_config(flags_context_t *context, const flags_environment_config_t *config);
+FLAGS_API bool flags_set_environment_config(flags_context_t *context, const flags_environment_config_t *config);
 /**
  * @brief Returns the derived or explicit environment name for an option.
  * @param context Context containing the option.
@@ -654,7 +655,7 @@ bool flags_set_environment_config(flags_context_t *context, const flags_environm
  * @param buffer_size Destination capacity.
  * @return Whether the name fit in the buffer.
  */
-bool flags_environment_name(const flags_context_t *context, const char *option_name, char *buffer, size_t buffer_size);
+FLAGS_API bool flags_environment_name(const flags_context_t *context, const char *option_name, char *buffer, size_t buffer_size);
 /**
  * @brief Derives an environment name from a prefix and canonical option name.
  * @param prefix Configured prefix, or NULL.
@@ -663,13 +664,13 @@ bool flags_environment_name(const flags_context_t *context, const char *option_n
  * @param buffer_size Destination capacity.
  * @return Whether the name fit in the buffer.
  */
-bool flags_derive_environment_name(const char *prefix, const char *option_name, char *buffer, size_t buffer_size);
+FLAGS_API bool flags_derive_environment_name(const char *prefix, const char *option_name, char *buffer, size_t buffer_size);
 /**
  * @brief Applies present environment variables using environment precedence.
  * @param context Context to update.
  * @return Whether all present variables were applied successfully.
  */
-bool flags_apply_environment(flags_context_t *context);
+FLAGS_API bool flags_apply_environment(flags_context_t *context);
 /**
  * @brief Reads one value and returns the observed context revision.
  * @param context Context to inspect.
@@ -678,7 +679,7 @@ bool flags_apply_environment(flags_context_t *context);
  * @param revision Destination revision.
  * @return Whether the option was found.
  */
-bool flags_runtime_read(const flags_context_t *context, const char *name, flags_value_t *value, uint64_t *revision);
+FLAGS_API bool flags_runtime_read(const flags_context_t *context, const char *name, flags_value_t *value, uint64_t *revision);
 /**
  * @brief Applies one value if the expected revision still matches.
  * @param context Context to update.
@@ -689,13 +690,13 @@ bool flags_runtime_read(const flags_context_t *context, const char *name, flags_
  * @param revision Destination resulting revision.
  * @return Whether the update was committed.
  */
-bool flags_runtime_apply(flags_context_t *context, const char *name, const flags_value_t *value, uint64_t expected_revision, flags_source_t source, uint64_t *revision);
+FLAGS_API bool flags_runtime_apply(flags_context_t *context, const char *name, const flags_value_t *value, uint64_t expected_revision, flags_source_t source, uint64_t *revision);
 /**
  * @brief Returns the current context revision.
  * @param context Context to inspect.
  * @return Current revision, or zero for NULL.
  */
-uint64_t flags_runtime_revision(const flags_context_t *context);
+FLAGS_API uint64_t flags_runtime_revision(const flags_context_t *context);
 /**
  * @brief Applies an all-or-nothing batch at one expected revision.
  * @param context Context to update.
@@ -706,4 +707,4 @@ uint64_t flags_runtime_revision(const flags_context_t *context);
  * @param revision Destination resulting revision.
  * @return Whether every update was committed.
  */
-bool flags_runtime_apply_batch(flags_context_t *context, const flags_update_t *updates, size_t update_count, uint64_t expected_revision, flags_source_t source, uint64_t *revision);
+FLAGS_API bool flags_runtime_apply_batch(flags_context_t *context, const flags_update_t *updates, size_t update_count, uint64_t expected_revision, flags_source_t source, uint64_t *revision);

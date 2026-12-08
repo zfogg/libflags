@@ -1,4 +1,5 @@
 #pragma once
+#include <libflags/api.h>
 #include <stdio.h>
 #include <libflags/flags.h>
 
@@ -25,7 +26,7 @@ typedef struct flags_manpage_metadata {
  * @return `true` when generation succeeds.
  * @note The caller opens and closes @p output.
  */
-bool flags_manpage_write(const flags_schema_t *schema, const flags_manpage_metadata_t *metadata, FILE *output);
+FLAGS_API bool flags_manpage_write(const flags_schema_t *schema, const flags_manpage_metadata_t *metadata, FILE *output);
 
 /**
  * @brief Writes an environment-variable section from a schema.
@@ -36,4 +37,4 @@ bool flags_manpage_write(const flags_schema_t *schema, const flags_manpage_metad
  * @note Explicit environment names are always emitted; derived names are
  * emitted when @p prefix is non-NULL.
  */
-bool flags_manpage_write_environment(const flags_schema_t *schema, const char *prefix, FILE *output);
+FLAGS_API bool flags_manpage_write_environment(const flags_schema_t *schema, const char *prefix, FILE *output);

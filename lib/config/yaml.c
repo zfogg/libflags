@@ -157,6 +157,10 @@ static bool flags_yaml_apply_value(flags_context_t *context, const flags_option_
 }
 
 bool flags_config_load_yaml(flags_context_t *context, const char *path) {
+  return flags_config_load_yaml_scoped(context, path, NULL);
+}
+
+bool flags_config_load_yaml_scoped(flags_context_t *context, const char *path, const char *scope) {
   if (!context || !path)
     return false;
   FILE *input = strcmp(path, "-") == 0 ? stdin : platform_fopen("libflags_config", path, "rb");
@@ -178,14 +182,18 @@ bool flags_config_load_yaml(flags_context_t *context, const char *path) {
   if (success) {
     const cyaml_doc_t *document = stream->docs[0];
     const cyaml_node_t *root = cyaml_root(document);
-    success = cyaml_is_map(root);
+    const cyaml_node_t *section = NULL;
+    success = cyaml_is_map(root) && (!scope || flags_yaml_find_value(document, root, scope, &section));
     const flags_schema_t *schema = flags_context_schema(context);
     for (size_t i = 0; success && i < schema->option_count; ++i) {
       const flags_option_spec_t *option = &schema->options[i];
       if (flags_was_explicitly_set(context, option->name))
         continue;
+      const char *key = option->config_key ? option->config_key : option->name;
       const cyaml_node_t *value;
-      success = flags_yaml_find_value(document, root, option->config_key ? option->config_key : option->name, &value);
+      success = flags_yaml_find_value(document, section, key, &value);
+      if (success && !value)
+        success = flags_yaml_find_value(document, root, key, &value);
       if (success && value)
         success = flags_yaml_apply_value(context, option, document, value);
     }

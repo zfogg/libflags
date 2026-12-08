@@ -75,6 +75,10 @@ static bool flags_config_apply_json_value(flags_context_t *context, const flags_
 }
 
 bool flags_config_load_json(flags_context_t *context, const char *path) {
+  return flags_config_load_json_scoped(context, path, NULL);
+}
+
+bool flags_config_load_json_scoped(flags_context_t *context, const char *path, const char *scope) {
   if (!context || !path)
     return false;
 
@@ -89,12 +93,16 @@ bool flags_config_load_json(flags_context_t *context, const char *path) {
 
   yyjson_val *root = yyjson_doc_get_root(document);
   bool success = yyjson_is_obj(root);
+  yyjson_val *section = scope ? yyjson_obj_get(root, scope) : NULL;
   const flags_schema_t *schema = flags_context_schema(context);
   for (size_t i = 0; success && i < schema->option_count; ++i) {
     const flags_option_spec_t *option = &schema->options[i];
     if (flags_was_explicitly_set(context, option->name))
       continue;
-    yyjson_val *value = flags_config_find_json_value(root, option->config_key ? option->config_key : option->name);
+    const char *key = option->config_key ? option->config_key : option->name;
+    yyjson_val *value = flags_config_find_json_value(section, key);
+    if (!value)
+      value = flags_config_find_json_value(root, key);
     if (value)
       success = flags_config_apply_json_value(context, option, value);
   }

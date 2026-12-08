@@ -2,6 +2,7 @@
  * @brief Generic configuration-key normalization helpers.
  */
 #pragma once
+#include <libflags/api.h>
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -14,7 +15,7 @@
  * @param buffer_size Destination capacity in bytes.
  * @return `true` when the key fits and was written.
  */
-bool flags_config_make_toml_key(const char *group, const char *field_name, char *buffer, size_t buffer_size);
+FLAGS_API bool flags_config_make_toml_key(const char *group, const char *field_name, char *buffer, size_t buffer_size);
 
 /**
  * @brief Builds a long command-line spelling from an option name.
@@ -23,4 +24,4 @@ bool flags_config_make_toml_key(const char *group, const char *field_name, char 
  * @param buffer_size Destination capacity in bytes.
  * @return `true` when the spelling fits and was written.
  */
-bool flags_config_make_cli_flag(const char *name, char *buffer, size_t buffer_size);
+FLAGS_API bool flags_config_make_cli_flag(const char *name, char *buffer, size_t buffer_size);

@@ -3,6 +3,7 @@
  * @brief Parse marked groff manpage sections.
  */
 #pragma once
+#include <libflags/api.h>
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -42,7 +43,7 @@ typedef struct flags_manpage_section {
  * @return `true` on success.
  * @note Free the result with flags_manpage_parser_free().
  */
-bool flags_manpage_parser_parse(FILE *input, flags_manpage_section_t **sections, size_t *count);
+FLAGS_API bool flags_manpage_parser_parse(FILE *input, flags_manpage_section_t **sections, size_t *count);
 
 /**
  * @brief Parse sections from a file path.
@@ -52,7 +53,7 @@ bool flags_manpage_parser_parse(FILE *input, flags_manpage_section_t **sections,
  * @return `true` on success.
  * @note Free the result with flags_manpage_parser_free().
  */
-bool flags_manpage_parser_parse_file(const char *path, flags_manpage_section_t **sections, size_t *count);
+FLAGS_API bool flags_manpage_parser_parse_file(const char *path, flags_manpage_section_t **sections, size_t *count);
 
 /**
  * @brief Parse sections from a memory buffer.
@@ -63,14 +64,14 @@ bool flags_manpage_parser_parse_file(const char *path, flags_manpage_section_t *
  * @return `true` on success.
  * @note The input does not need to be NUL terminated.
  */
-bool flags_manpage_parser_parse_memory(const char *content, size_t length, flags_manpage_section_t **sections, size_t *count);
+FLAGS_API bool flags_manpage_parser_parse_memory(const char *content, size_t length, flags_manpage_section_t **sections, size_t *count);
 
 /**
  * @brief Free sections returned by the parser.
  * @param sections Section array, or `NULL`.
  * @param count Number of entries in @p sections.
  */
-void flags_manpage_parser_free(flags_manpage_section_t *sections, size_t count);
+FLAGS_API void flags_manpage_parser_free(flags_manpage_section_t *sections, size_t count);
 
 /**
  * @brief Find a section by its exact name.
@@ -79,4 +80,4 @@ void flags_manpage_parser_free(flags_manpage_section_t *sections, size_t count);
  * @param name Name to find.
  * @return Matching section, or `NULL`.
  */
-const flags_manpage_section_t *flags_manpage_parser_find(const flags_manpage_section_t *sections, size_t count, const char *name);
+FLAGS_API const flags_manpage_section_t *flags_manpage_parser_find(const flags_manpage_section_t *sections, size_t count, const char *name);
