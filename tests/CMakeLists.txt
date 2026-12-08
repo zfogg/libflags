@@ -19,7 +19,7 @@ set(LIBFLAGS_TEST_DLL_PATHS
   "$<TARGET_FILE_DIR:yyjson>"
   "$<TARGET_FILE_DIR:Catch2WithMain>")
 
-add_executable(libflags-test parsing/flags_test.c catch2_tests.cpp)
+add_executable(libflags-test parsing/flags_test.c parsing/help_test.cpp catch2_tests.cpp)
 target_link_libraries(libflags-test PRIVATE libflags Catch2::Catch2WithMain)
 catch_discover_tests(libflags-test DL_PATHS ${LIBFLAGS_TEST_DLL_PATHS})
 
