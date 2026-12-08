@@ -59,6 +59,12 @@ if(NOT TARGET libplatform::libplatform AND NOT TARGET libplatform AND NOT TARGET
   endif()
 endif()
 if(NOT TARGET libplatform::libplatform AND NOT TARGET libplatform AND NOT TARGET libplatform-objects)
+  set(LIBPLATFORM_UTF8PROC_SOURCE_DIR "${LIBFLAGS_UTF8PROC_SOURCE_DIR}" CACHE PATH
+      "utf8proc source directory for libplatform")
+  if(LIBFLAGS_UTF8PROC_TARGET AND NOT LIBPLATFORM_UTF8PROC_TARGET)
+    set(LIBPLATFORM_UTF8PROC_TARGET "${LIBFLAGS_UTF8PROC_TARGET}" CACHE STRING
+        "Existing CMake target providing utf8proc" FORCE)
+  endif()
   if(LIBFLAGS_LIBPLATFORM_SOURCE_DIR AND EXISTS "${LIBFLAGS_LIBPLATFORM_SOURCE_DIR}/CMakeLists.txt")
     set(LIBPLATFORM_BUILD_TESTS OFF CACHE BOOL "Disable libplatform standalone tests" FORCE)
     add_subdirectory("${LIBFLAGS_LIBPLATFORM_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/libplatform")
@@ -66,7 +72,7 @@ if(NOT TARGET libplatform::libplatform AND NOT TARGET libplatform AND NOT TARGET
     set(LIBPLATFORM_BUILD_TESTS OFF CACHE BOOL "Disable libplatform standalone tests" FORCE)
     FetchContent_Declare(libplatform
       GIT_REPOSITORY https://github.com/zfogg/libplatform.git
-      GIT_TAG b70b83676df6caf7cb8050374b98a4ba422c7e91
+      GIT_TAG 755134ae1116e450be037e8eaf2cd746add23c8c
       SOURCE_DIR "${LIBFLAGS_DEPS_CACHE_ROOT}/libplatform-src")
     FetchContent_MakeAvailable(libplatform)
   endif()
@@ -115,6 +121,12 @@ if(NOT LIBFLAGS_UTF8PROC_TARGET)
   endif()
 endif()
 add_subdirectory(lib)
+if(PROJECT_IS_TOP_LEVEL AND NOT EMSCRIPTEN)
+  target_compile_definitions(libflags PRIVATE "$<$<CONFIG:Debug>:DEBUG_MEMORY>")
+  if(TARGET libplatform-objects)
+    target_compile_definitions(libplatform-objects PRIVATE "$<$<CONFIG:Debug>:DEBUG_MEMORY>")
+  endif()
+endif()
 add_subdirectory(tests)
 if(PROJECT_IS_TOP_LEVEL)
   set(_libflags_export_args EXPORT libflagsTargets)
