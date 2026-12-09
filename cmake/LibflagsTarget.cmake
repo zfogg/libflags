@@ -25,6 +25,8 @@ function(libflags_configure_target target)
     "$<LINK_ONLY:libplatform::libplatform>"
     "$<LINK_ONLY:libflags-tomlc17>")
   if(WIN32)
+    target_include_directories(${target} PRIVATE
+      $<TARGET_PROPERTY:libplatform::libplatform,INTERFACE_INCLUDE_DIRECTORIES>)
     get_target_property(_libplatform_type libplatform::libplatform TYPE)
     if(_libplatform_type STREQUAL "STATIC_LIBRARY")
       # LINK_ONLY drops the dependency's usage requirements. Carry the
