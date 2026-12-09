@@ -1,5 +1,10 @@
 cmake_minimum_required(VERSION 3.20)
 cmake_policy(SET CMP0131 NEW)
+if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
+  include("${CMAKE_CURRENT_SOURCE_DIR}/deps/cmake-utils/build_system/Multiple.cmake")
+  cmake_utils_select_build_system()
+endif()
+
 project(libflags VERSION 0.4.0 LANGUAGES C CXX)
 include(${CMAKE_CURRENT_SOURCE_DIR}/deps/cmake-utils/CacheLauncher.cmake)
 include(${CMAKE_CURRENT_SOURCE_DIR}/deps/cmake-utils/CxxApi.cmake)
