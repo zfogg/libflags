@@ -11,13 +11,12 @@ include(Catch)
 # automatically search the sibling dependency output directories for the DLLs
 # loaded by libflags and libplatform.  Pass those target-owned directories to
 # Catch2 so discovery and ctest use the same runtime search path as the build.
-set(LIBFLAGS_TEST_DLL_PATHS
-  "$<TARGET_FILE_DIR:libflags>"
-  "$<TARGET_FILE_DIR:libplatform>"
-  "$<TARGET_FILE_DIR:libflags-tomlc17>"
-  "$<TARGET_FILE_DIR:utf8proc>"
-  "$<TARGET_FILE_DIR:yyjson>"
-  "$<TARGET_FILE_DIR:Catch2WithMain>")
+set(LIBFLAGS_TEST_DLL_PATHS ${LIBFLAGS_YYJSON_LIBRARY_DIRS})
+foreach(_dependency IN ITEMS libflags libplatform libflags-tomlc17 utf8proc yyjson Catch2WithMain)
+  if(TARGET ${_dependency})
+    list(APPEND LIBFLAGS_TEST_DLL_PATHS "$<TARGET_FILE_DIR:${_dependency}>")
+  endif()
+endforeach()
 
 add_executable(libflags-test parsing/flags_test.c parsing/help_test.cpp catch2_tests.cpp)
 target_link_libraries(libflags-test PRIVATE libflags Catch2::Catch2WithMain)
