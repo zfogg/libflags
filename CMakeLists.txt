@@ -12,8 +12,8 @@ set(LIBFLAGS_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
 # keeps generated/fetched dependency state in its own build tree instead of
 # assuming an embedding project's cache layout.
 if(NOT DEFINED LIBFLAGS_DEPS_CACHE_ROOT)
-  if(DEFINED ASCIICHAT_DEPS_CACHE_DIR)
-    set(LIBFLAGS_DEPS_CACHE_ROOT "${ASCIICHAT_DEPS_CACHE_DIR}")
+  if(DEFINED DEPENDENCY_CACHE_ROOT AND NOT DEPENDENCY_CACHE_ROOT STREQUAL "")
+    set(LIBFLAGS_DEPS_CACHE_ROOT "${DEPENDENCY_CACHE_ROOT}")
   else()
     set(LIBFLAGS_DEPS_CACHE_ROOT "${CMAKE_BINARY_DIR}/.deps-cache")
   endif()
