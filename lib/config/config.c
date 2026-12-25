@@ -90,7 +90,7 @@ flags_config_search_result_t flags_config_discover(const char *basename, config_
   if (!flags_config_valid_basename(basename))
     return FLAGS_CONFIG_SEARCH_ERROR;
 
-  char *directory = platform_get_config_dir();
+  char *directory = platform_get_config_dir(NULL);
   const char *found_extension = NULL;
   flags_config_search_result_t result = FLAGS_CONFIG_SEARCH_OK;
   for (size_t i = 0; i < sizeof(config_extensions) / sizeof(*config_extensions); ++i) {
