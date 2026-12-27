@@ -18,6 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Initialize cmake-utils submodule
+        run: git submodule update --init deps/cmake-utils
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
