@@ -211,3 +211,6 @@ install(FILES "${CMAKE_CURRENT_BINARY_DIR}/libflags.pc"
   DESTINATION "${CMAKE_INSTALL_LIBDIR}/pkgconfig")
 endif()
 
+include(${CMAKE_CURRENT_SOURCE_DIR}/deps/cmake-utils/build_system/LinkerSummary.cmake)
+cmake_utils_log_toolchain_summary()
+
